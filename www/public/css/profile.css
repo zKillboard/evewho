@@ -18,7 +18,7 @@
 .profile .affiliations a {display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px}
 .profile .affiliations img {width:24px;height:24px}
 .profile .destinations {gap:5px 12px;font-size:14px}
-.profile .destinations a {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.profile .destinations a {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .profile .fact,.profile .panel-top,.profile .ends {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .profile .fact,.profile .past {padding:7px 9px;border-bottom:1px solid var(--edge);font-size:14px}
 .profile .fact:nth-child(odd),.profile .past:nth-of-type(odd) {background:#111}

@@ -58,8 +58,10 @@ mixin profile(type)
                 = d.alli_name
           .destinations.d-flex.flex-wrap.mt-2
             a(href='https://zkillboard.com/' + type + '/' + id + '/' target='_blank' rel='noopener')
-              img(src='/img/zkillboard.png' width=22 height=14 alt='')
+              img(src='/img/zkillboard.png' width=24 height=16 alt='')
               | zKillboard
+              svg(width=12 height=12 viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+                path(d='M9 2h5v5M14 2L7 9M6 3H2v11h11v-4')
             if !pilot
               a(href='https://evemaps.dotlan.net/' + (alliance ? 'alliance/' : 'corp/') + encodeURIComponent(title) target='_blank' rel='noopener')
                 img(src='/img/dotlan.png' width=16 height=16 alt='')
