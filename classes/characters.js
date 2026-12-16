@@ -26,6 +26,7 @@ let parse = async function(app, res, char_id, url) {
 					return;
 				}
 
+				const name = entity.latin1(body.name);
 				const birthday = body.birthday ? body.birthday.slice(0, 10) : null;
 				await connection.query(`update ew_characters set lastUpdated = now(), recent_change = 0,
 					birthday = coalesce(?, birthday) where character_id = ?`, [birthday, char_id]);
@@ -34,7 +35,7 @@ let parse = async function(app, res, char_id, url) {
 						values (?, utc_date(), ?) on duplicate key update status = values(status)`, [char_id, body.security_status]);
 				}
 				const [result] = await connection.query('update ew_characters set name = ?, sec_status = ? where character_id = ?',
-					[body.name, body.security_status || 0, char_id]);
+					[name, body.security_status || 0, char_id]);
 				if (result.changedRows > 0) {
 					await connection.query('update ew_characters set history_added = 0 where character_id = ?', [char_id]);
 					await connection.query('update ew_corporations set recalc = 1 where corporation_id = ?', [body.corporation_id || 0]);
@@ -42,7 +43,7 @@ let parse = async function(app, res, char_id, url) {
 				}
 				if (body.corporation_id > 100) await entity.add({mysql: connection}, 'corp', body.corporation_id);
 				if (body.alliance_id > 10000) await entity.add({mysql: connection}, 'alli', body.alliance_id);
-				if (previous.name !== body.name || (birthday && previous.birthday !== birthday)) {
+				if (previous.name !== name || (birthday && previous.birthday !== birthday)) {
 					await queueProfiles(connection, 'corporation', [previous.corporation_id]);
 				}
 			});

@@ -1,4 +1,4 @@
-const {PLAYER_CORP_MIN_ID} = require('../classes/entity');
+const {latin1, PLAYER_CORP_MIN_ID} = require('../classes/entity');
 const {HEADERS} = require('../classes/constants');
 module.exports = {
     exec: f,
@@ -30,7 +30,7 @@ async function f(app) {
         const res = await fetch('https://esi.evetech.net/universe/factions/', HEADERS);
         if (res.ok) {
             const factions = await res.json();
-            const names = factions.map(f => [f.faction_id, f.name]);
+            const names = factions.map(f => [f.faction_id, latin1(f.name)]);
             if (names.length) await mysql.query('insert into ew_factions (faction_id, name) values ? on duplicate key update name = values(name)', [names]);
         }
     }

@@ -35,6 +35,7 @@ async function checkCorporation(app, previous) {
     try {
         if (res.status == 200) {
             const body = await res.json();
+            const name = entity.latin1(body.name);
             const count = body.member_count ?? null;
             const sizeChanged = count != null && previous.memberCount !== count;
             const alliance = body.alliance_id || 0;
@@ -44,12 +45,12 @@ async function checkCorporation(app, previous) {
                     memberCount = coalesce(?, memberCount), diff = memberCount - mc_7,
                     name = ?, ticker = ?, taxRate = ? where corporation_id = ?`, [
                     body.date_founded?.slice(0, 10) || null, alliance, body.faction_id || 0, body.ceo_id || 0,
-                    count, body.name, body.ticker, body.tax_rate || 0, corp_id
+                    count, name, entity.latin1(body.ticker), body.tax_rate || 0, corp_id
                 ]);
                 await connection.query('update ew_corporations set recalc = greatest(recalc, ?), lastUpdated = now() where corporation_id = ?',
                     [result.changedRows > 0 ? 1 : 0, corp_id]);
 
-                if (sizeChanged || previous.alliance_id !== alliance || previous.name !== body.name) {
+                if (sizeChanged || previous.alliance_id !== alliance || previous.name !== name) {
                     await queueProfiles(connection, 'alliance', [previous.alliance_id, alliance]);
                 }
                 if (sizeChanged) await queueProfiles(connection, 'corporation', [corp_id]);

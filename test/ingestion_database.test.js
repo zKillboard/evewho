@@ -288,7 +288,7 @@ test('character metadata, flags and profile refresh commit together after a fail
         create trigger fail_queue before insert on ew_profile_stats
             for each row signal sqlstate '45000' set message_text = 'queue unavailable'`);
     t.mock.method(globalThis, 'fetch', async () => Response.json({
-        name: 'Renamed', birthday: '2008-03-04T05:06:07Z', security_status: 2.5,
+        name: 'Renée🚀Ж', birthday: '2008-03-04T05:06:07Z', security_status: 2.5,
         corporation_id: 3000000, alliance_id: 9000000
     }));
     const refresh = () => job.exec({mysql, util: {isDowntime: () => false}});
@@ -308,7 +308,7 @@ test('character metadata, flags and profile refresh commit together after a fail
     await refresh();
     await refresh();
     assert.equal(logged.mock.callCount(), 1);
-    assert.deepEqual(await state(), {name: 'Renamed', birthday: '2008-03-04', history_added: 0,
+    assert.deepEqual(await state(), {name: 'Renée__', birthday: '2008-03-04', history_added: 0,
         recent_change: 0, corp: 1, alliance: 1, observations: 1, revision: 1});
 });
 
@@ -316,10 +316,10 @@ test('name-only refresh rolls back its timestamp and rename when queuing fails',
     const mysql = await database(t);
     const job = require('../cron/update_names');
     const fetch = t.mock.method(globalThis, 'fetch', async () =>
-        Response.json([{category: 'character', id: 42, name: 'New Name'}]));
+        Response.json([{category: 'character', id: 42, name: 'Сarnes Sanctorum'}]));
     await mysql.query(`
         insert into ew_characters (character_id, corporation_id, alliance_id, name)
-            values (42, 3000000, 0, 'Old Name');
+            values (42, 3000000, 0, '?arnes Sanctorum');
         create trigger fail_queue before insert on ew_profile_stats
             for each row signal sqlstate '45000' set message_text = 'queue unavailable'`);
     const character = () => mysql.queryRow('select name, name_phonetic, lastNameUpdate from ew_characters where character_id = 42');
@@ -329,7 +329,10 @@ test('name-only refresh rolls back its timestamp and rename when queuing fails',
     await mysql.query('drop trigger fail_queue');
     await job.exec({mysql});
     assert.equal(fetch.mock.callCount(), 2);
-    assert.equal((await character()).name, 'New Name');
+    assert.equal((await character()).name, '_arnes Sanctorum');
+    await mysql.query('update ew_characters set lastNameUpdate = now() - interval 4 month');
+    await job.exec({mysql});
+    assert.equal(fetch.mock.callCount(), 3);
     assert.deepEqual(await mysql.query('select entity_id, revision from ew_profile_stats'), [{entity_id: 3000000, revision: 1}]);
 });
 
@@ -422,13 +425,14 @@ test('alliance refresh applies joins and departures once, including new and tran
             (3000000, 9000000, 'Remains', 0), (3000001, 9000000, 'Leaves', 0), (3000002, 9000001, 'Moves', 0)`);
     let members = [3000000, 3000002, 3000003];
     t.mock.method(globalThis, 'fetch', async url => Response.json(url.endsWith('/corporations')
-        ? members : {name: 'Alliance', ticker: 'A', executor_corporation_id: 3000000}));
+        ? members : {name: 'Аlliance', ticker: 'A🚀é', executor_corporation_id: 3000000}));
     const refresh = async () => {
         await mysql.query('update ew_alliances set lastUpdated = now() - interval 2 day');
         await job.exec(app);
     };
     const roster = () => mysql.query('select corporation_id from ew_corporations where alliance_id = 9000000 order by corporation_id');
     await refresh();
+    assert.deepEqual(await mysql.queryRow('select name, ticker from ew_alliances'), {name: '_lliance', ticker: 'A_é'});
     assert.deepEqual(await roster(), members.map(corporation_id => ({corporation_id})));
     await refresh();
     assert.deepEqual(await mysql.query('select entity_id, revision from ew_profile_stats order by entity_id'),
@@ -448,7 +452,7 @@ test('a failed refresh request leaves the corporation count and its alliance eli
         create trigger fail_queue before insert on ew_profile_stats
             for each row signal sqlstate '45000' set message_text = 'queue unavailable'`);
     t.mock.method(globalThis, 'fetch', async url => Response.json(url.endsWith('/alliancehistory')
-        ? [] : {name: 'Corp', ticker: 'C', member_count: 20, alliance_id: 9000001}));
+        ? [] : {name: 'Сorp', ticker: 'CЖ🚀', member_count: 20, alliance_id: 9000001}));
     const logged = t.mock.method(console, 'log', () => {});
     const read = () => mysql.queryRow('select memberCount, alliance_id, lastUpdated from ew_corporations');
     const before = await read();
@@ -458,8 +462,10 @@ test('a failed refresh request leaves the corporation count and its alliance eli
     await mysql.query('drop trigger fail_queue');
     await job.exec(app);
     assert.equal((await read()).memberCount, 20);
-    assert.deepEqual(await mysql.query('select entity_id from ew_profile_stats order by entity_id'),
-        [{entity_id: 3000000}, {entity_id: 9000000}, {entity_id: 9000001}]);
+    assert.deepEqual(await mysql.queryRow('select name, ticker from ew_corporations'), {name: '_orp', ticker: 'C__'});
+    await job.exec(app);
+    assert.deepEqual(await mysql.query('select entity_id, revision from ew_profile_stats order by entity_id'),
+        [{entity_id: 3000000, revision: 1}, {entity_id: 9000000, revision: 1}, {entity_id: 9000001, revision: 1}]);
 });
 
 test('a new stay enables daily name checks immediately after the history import', {skip: !server}, async t => {

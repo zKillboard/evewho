@@ -1,6 +1,10 @@
 const PLAYER_CORP_MIN_ID = 1999999;
 const playerFilter = `is_npc_corp = 0 and corporation_id >= ${PLAYER_CORP_MIN_ID}`;
-module.exports = {add, PLAYER_CORP_MIN_ID, playerFilter};
+module.exports = {add, latin1, PLAYER_CORP_MIN_ID, playerFilter};
+
+function latin1(value) {
+    return value?.replace(/[^\x00-\xff]/gu, '_');
+}
 
 async function add(app, type, id) {
     if (id === undefined || id === null || id < 10000) return;

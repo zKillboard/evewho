@@ -1,3 +1,4 @@
+const {latin1} = require('../classes/entity');
 const {queueProfiles, withTransaction} = require('../classes/profileQueue');
 module.exports = {
 	exec: f,
@@ -64,7 +65,8 @@ async function update_names(app, characterIDs, previous) {
 	await Promise.all(names.map(async entry => {
 		const old = previous.get(entry.id);
 		if (entry.category !== 'character' || !old) return;
-		if (old.name === entry.name) {
+		const name = latin1(entry.name);
+		if (old.name === name) {
 			await app.mysql.query('update ew_characters set name_phonetic = soundex(name), lastNameUpdate = now() where character_id = ?', [entry.id]);
 			return;
 		}
@@ -73,7 +75,7 @@ async function update_names(app, characterIDs, previous) {
 			const [result] = await connection.query(`update ew_characters
 				set name = ?, name_phonetic = soundex(?), lastNameUpdate = now()
 				where character_id = ? and corporation_id = ? and name = ?`,
-				[entry.name, entry.name, entry.id, old.corporation_id, old.name]);
+				[name, name, entry.id, old.corporation_id, old.name]);
 			if (result.affectedRows) await queueProfiles(connection, 'corporation', [old.corporation_id]);
 		});
 	}));

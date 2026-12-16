@@ -33,7 +33,7 @@ async function parse(app, res, alli_id, url) {
 	  if (res.status == 200) {
         var body = await res.json();
 
-        let r = await app.mysql.query('update ew_alliances set date_founded = coalesce(?, date_founded), faction_id = ?, name = ?, ticker = ?, executor_corp = ? where alliance_id = ?', [body.date_founded ? body.date_founded.slice(0, 10) : null, body.faction_id || 0, body.name, body.ticker, body.executor_corporation_id || 0, alli_id]);
+        let r = await app.mysql.query('update ew_alliances set date_founded = coalesce(?, date_founded), faction_id = ?, name = ?, ticker = ?, executor_corp = ? where alliance_id = ?', [body.date_founded ? body.date_founded.slice(0, 10) : null, body.faction_id || 0, entity.latin1(body.name), entity.latin1(body.ticker), body.executor_corporation_id || 0, alli_id]);
         if (r.changedRows > 0) {
             await app.mysql.query('update ew_alliances set recalc = 1, lastUpdated = now() where alliance_id = ?', [alli_id]);
         } else {
