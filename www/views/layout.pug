@@ -11,32 +11,48 @@ html
     title= 'Eve Who - ' + title
     meta(name='viewport', content='width=device-width, initial-scale=1')
     meta(http-equiv='X-UA-Compatible', content='IE=edge')
-    meta(name='description', content= 'Eve Who - ' + title)
-    
     // OpenGraph tags
-    meta(property='og:title', content= 'Eve Who - ' + title)
-    if details && details.character_id
-      - var desc = title
-      if details.corp_name
-        - desc += '\nCorporation: ' + details.corp_name
-      if details.alli_name
-        - desc += '\nAlliance: ' + details.alli_name
-      meta(property='og:description', content= desc)
-      meta(property='og:image', content= 'https://images.evetech.net/characters/' + details.character_id + '/portrait?size=256')
-    else if details && details.corporation_id && !details.character_id
-      - var desc = title + ' (' + details.memberCount + ' members)'
-      if details.alli_name
-        - desc += '\nAlliance: ' + details.alli_name
-      meta(property='og:description', content= desc)
-      meta(property='og:image', content= 'https://images.evetech.net/corporations/' + details.corporation_id + '/logo?size=256')
-    else if details && details.alliance_id && !details.corporation_id
-      - var desc = title + ' (' + details.memberCount + ' members, ' + details.corp_count + ' corporations)'
-      meta(property='og:description', content= desc)
-      meta(property='og:image', content= 'https://images.evetech.net/alliances/' + details.alliance_id + '/logo?size=256')
-    else
-      meta(property='og:description', content= 'Eve Who - ' + title)
-      meta(property='og:image', content='https://image.eveonline.com/Character/1_256.jpg')
-    meta(property='og:site_name', content='Eve Who')
+    -
+      let previewTitle = title === 'Home' ? 'EveWho · EVE Online Directory' : title + ' · EveWho'
+      let description = 'Find EVE Online pilots, trace their employment history and see which corporations and alliances are growing.'
+      let previewImage = 'https://image.eveonline.com/Character/1_256.jpg'
+      let imageAlt = 'EveWho'
+      if (details) {
+        const d = details
+        const type = d.character_id ? 'character' : d.corporation_id ? 'corporation' : 'alliance'
+        const pilot = type === 'character'
+        const kind = pilot ? 'Pilot' : type === 'corporation' ? 'Corporation' : 'Alliance'
+        const facts = []
+        const count = (n, label, plural = label + 's') => Number(n).toLocaleString('en-US') + ' ' + (Number(n) === 1 ? label : plural)
+        previewTitle = title + (d.ticker ? ' [' + d.ticker + ']' : '') + ' · ' + kind
+        previewImage = 'https://images.evetech.net/' + type + 's/' + d[type + '_id'] + (pilot ? '/portrait' : '/logo') + '?size=256'
+        imageAlt = title + (pilot ? ' portrait' : ' logo')
+        if (pilot) {
+          if (d.corp_name) facts.push(d.corp_name)
+          if (d.alli_name) facts.push(d.alli_name)
+          if (d.birthday) facts.push('Flying since ' + d.birthday.slice(0, 4))
+          if (d.sec_status != null) facts.push('Sec status ' + d.sec_status)
+        } else {
+          if (d.memberCount != null) facts.push(count(d.memberCount, 'pilot'))
+          if (type === 'alliance' && d.corp_count != null) facts.push(count(d.corp_count, 'corporation'))
+          if (d.alli_name) facts.push('Alliance: ' + d.alli_name)
+          if (d.founded) facts.push('Founded ' + d.founded.slice(0, 4))
+        }
+        if (combat && (combat.kills || combat.losses)) {
+          facts.push('Last 90 days: ' + count(combat.kills, 'kill') + ' / ' + count(combat.losses, 'loss', 'losses'))
+        }
+        description = facts.join(' · ') || 'EVE Online ' + type + ' profile on EveWho'
+      } else if (title === 'Corporations' || title === 'Alliances') {
+        description = 'Compare EVE Online ' + title.toLowerCase() + ' by size, growth and security status.'
+      } else if (title === 'Stats') {
+        description = 'Track the population of New Eden with daily counts of EVE Online pilots, corporations and alliances.'
+      }
+    meta(name='description', content=description)
+    meta(property='og:title', content=previewTitle)
+    meta(property='og:description', content=description)
+    meta(property='og:image', content=previewImage)
+    meta(property='og:image:alt', content=imageAlt)
+    meta(property='og:site_name', content='EveWho')
     meta(property='og:type', content='website')
     meta(name='twitter:card', content='summary')
     

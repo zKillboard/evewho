@@ -96,3 +96,18 @@ test('profiles awaiting their first snapshot show live rosters without inventing
 		assert.doesNotMatch(html, /Net pilots|Net corporations|data-days=/);
 	}
 });
+
+test('Open Graph previews use the profile identity and available stats', () => {
+	const render = pug.compileFile('www/views/layout.pug');
+	const pilot = render({
+		title: 'Pilot One', details: {character_id: 42, corporation_id: 7, corp_name: 'A & B', sec_status: 0},
+		combat: {kills: 1200, losses: 1}
+	});
+	assert.match(pilot, /property="og:description" content="A &amp; B · Sec status 0 · Last 90 days: 1,200 kills \/ 1 loss"/);
+	assert.match(pilot, /characters\/42\/portrait/);
+	const corp = render({title: 'A & B', details: {corporation_id: 7, alliance_id: 8, ticker: 'AB', memberCount: null, alli_name: 'Union'}});
+	assert.match(corp, /property="og:title" content="A &amp; B \[AB\] · Corporation"/);
+	assert.match(corp, /property="og:description" content="Alliance: Union"/);
+	const alliance = render({title: 'Union', details: {alliance_id: 8, memberCount: 0, corp_count: 1}});
+	assert.match(alliance, /property="og:description" content="0 pilots · 1 corporation"/);
+});
