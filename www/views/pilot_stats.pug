@@ -1,8 +1,7 @@
 mixin pilotFacts(d, s)
   - const duration = n => n == null ? null : n.toLocaleString('en-US') + (n === 1 ? ' day' : ' days')
-  +fact('Birthday', d.birthday || 'Unknown')
-  if d.birthday
-    +fact('Age', s.age)
+  +fact('Birthday', s.birthday || 'Unknown')
+  +fact('Age', s.age)
   +fact('Security status', d.sec_status)
   if d.faction_id
     +fact('Faction warfare', d.faction || 'Faction ' + d.faction_id)
