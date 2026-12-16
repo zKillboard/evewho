@@ -15,6 +15,81 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
+DROP TABLE IF EXISTS ew_profile_members, ew_profile_stats;
+CREATE TABLE ew_profile_stats (
+  entity_type enum('corporation','alliance') NOT NULL,
+  entity_id int NOT NULL,
+  revision bigint unsigned NOT NULL DEFAULT 1,
+  published bigint unsigned DEFAULT NULL,
+  due_at datetime DEFAULT NULL,
+  generated_at datetime DEFAULT NULL,
+  summary json DEFAULT NULL,
+  PRIMARY KEY (entity_type, entity_id),
+  KEY pending (due_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE ew_profile_members (
+  entity_type enum('corporation','alliance') NOT NULL,
+  entity_id int NOT NULL,
+  revision bigint unsigned NOT NULL,
+  member_id int NOT NULL,
+  joined datetime NOT NULL,
+  seniority tinyint unsigned DEFAULT NULL,
+  PRIMARY KEY (entity_type, entity_id, revision, member_id)
+) ENGINE=InnoDB;
+
+DROP TABLE IF EXISTS ew_site_stats;
+CREATE TABLE ew_site_stats (
+  snapshot_date date NOT NULL PRIMARY KEY,
+  summary json NOT NULL
+) ENGINE=InnoDB;
+
+DROP TABLE IF EXISTS ew_security_history, ew_combat, ew_universe;
+CREATE TABLE ew_security_history (
+  character_id int NOT NULL,
+  observed date NOT NULL,
+  status decimal(5,3) NOT NULL,
+  PRIMARY KEY (character_id, observed),
+  KEY expiry (observed)
+) ENGINE=InnoDB;
+
+CREATE TABLE ew_combat (
+  character_id int NOT NULL,
+  killmail_id bigint unsigned NOT NULL,
+  occurred date NOT NULL,
+  loss tinyint NOT NULL,
+  ship_id int DEFAULT NULL,
+  system_id int DEFAULT NULL,
+  isk decimal(22,2) DEFAULT NULL,
+  corporation_id int NOT NULL DEFAULT 0,
+  alliance_id int NOT NULL DEFAULT 0,
+  PRIMARY KEY (character_id, killmail_id, loss, corporation_id),
+  KEY corp_activity (corporation_id, occurred),
+  KEY alliance_activity (alliance_id, occurred),
+  KEY expiry (occurred)
+) ENGINE=InnoDB;
+
+CREATE TABLE ew_universe (
+  kind enum('types','systems','constellations','regions') NOT NULL,
+  id int NOT NULL,
+  name varchar(255) DEFAULT NULL,
+  parent_id int DEFAULT NULL,
+  retry_after datetime DEFAULT NULL,
+  PRIMARY KEY (kind, id),
+  KEY pending (retry_after)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+DROP TABLE IF EXISTS ew_member_counts;
+CREATE TABLE ew_member_counts (
+  entity_type enum('corporation','alliance') NOT NULL,
+  entity_id int NOT NULL,
+  snapshot_date date NOT NULL,
+  member_count int NOT NULL,
+  avg_sec_status decimal(4,2) DEFAULT NULL,
+  PRIMARY KEY (entity_type, entity_id, snapshot_date),
+  KEY expiry (snapshot_date)
+) ENGINE=InnoDB;
+
 --
 -- Table structure for table `ew_alliances`
 --
@@ -23,6 +98,7 @@ DROP TABLE IF EXISTS `ew_alliances`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ew_alliances` (
+  `date_founded` date DEFAULT NULL,
   `alliance_id` int NOT NULL,
   `faction_id` int NOT NULL DEFAULT '0',
   `memberCount` int DEFAULT NULL,
@@ -39,7 +115,7 @@ CREATE TABLE `ew_alliances` (
   `mc_6` int NOT NULL DEFAULT '0',
   `mc_7` int NOT NULL DEFAULT '0',
   `diff` int NOT NULL,
-  `avg_sec_status` decimal(2,1) DEFAULT NULL,
+  `avg_sec_status` decimal(3,1) DEFAULT NULL,
   `recalc` tinyint(1) NOT NULL DEFAULT '1',
   `description` varchar(4096) CHARACTER SET latin1 DEFAULT NULL,
   PRIMARY KEY (`alliance_id`),
@@ -68,6 +144,8 @@ CREATE TABLE `ew_characters` (
   `faction_id` int NOT NULL DEFAULT '0',
   `name` varchar(128) CHARACTER SET latin1 NOT NULL,
   `name_phonetic` varchar(64) CHARACTER SET latin1 DEFAULT NULL,
+  `birthday` date DEFAULT NULL,
+  `recycled_at` timestamp NULL DEFAULT NULL,
   `sec_status` decimal(3,1) DEFAULT NULL,
   `lastUpdated` timestamp NOT NULL DEFAULT '1970-01-01 00:00:01',
   `history_added` tinyint(1) NOT NULL DEFAULT '0',
@@ -104,6 +182,7 @@ DROP TABLE IF EXISTS `ew_corporations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ew_corporations` (
+  `date_founded` date DEFAULT NULL,
   `corporation_id` int NOT NULL,
   `faction_id` int NOT NULL DEFAULT '0',
   `alliance_id` int NOT NULL DEFAULT '0',
@@ -124,11 +203,12 @@ CREATE TABLE `ew_corporations` (
   `url` varchar(256) CHARACTER SET latin1 DEFAULT NULL,
   `taxRate` int NOT NULL DEFAULT '0',
   `memberCount` int NOT NULL DEFAULT '0',
-  `avg_sec_status` decimal(2,1) NOT NULL DEFAULT '0.0',
+  `avg_sec_status` decimal(3,1) NOT NULL DEFAULT '0.0',
   `active` tinyint(1) NOT NULL DEFAULT '1',
   `lastUpdated` timestamp NULL DEFAULT '1970-01-01 00:00:01',
   `recalc` tinyint(1) NOT NULL DEFAULT '1',
   UNIQUE KEY `corporation_id` (`corporation_id`),
+  KEY `ceoID` (`ceoID`),
   KEY `isNpcCorp` (`is_npc_corp`),
   KEY `name` (`name`),
   KEY `alliance_id` (`alliance_id`),
@@ -165,6 +245,8 @@ CREATE TABLE `ew_corporation_alliance_history` (
   `end_date` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`corporation_id`,`record_id`),
   KEY `alliance_id` (`alliance_id`),
+  KEY `alliance_history_start` (`alliance_id`,`start_date`),
+  KEY `alliance_history_end` (`alliance_id`,`end_date`,`corporation_id`),
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
@@ -179,7 +261,7 @@ DROP TABLE IF EXISTS `ew_factions`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ew_factions` (
   `faction_id` int NOT NULL,
-  `name` varchar(32) NOT NULL,
+  `name` varchar(128) NOT NULL,
   PRIMARY KEY (`faction_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -200,6 +282,9 @@ CREATE TABLE `ew_history` (
   PRIMARY KEY (`record_id`),
   KEY `corporation_id` (`corporation_id`),
   KEY `character_id` (`character_id`),
+  KEY `corp_history_start` (`corporation_id`,`start_date`),
+  KEY `corp_history_end` (`corporation_id`,`end_date`,`character_id`),
+  KEY `corp_history_member` (`character_id`,`corporation_id`,`start_date`,`end_date`),
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;

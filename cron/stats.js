@@ -1,6 +1,23 @@
+const {playerFilter} = require('../classes/entity');
+
 module.exports = {
     exec: f,
     span: 28800
+}
+
+function leaders(mysql, type) {
+    // Match the database calendar used by the daily membership snapshots.
+    return mysql.query(`
+        select top5.*, top5.memberCount - prior.member_count as weeklyChange
+        from (
+            select ${type}_id id, name, memberCount from ew_${type}s
+            where ${type === 'corporation' ? playerFilter + ' and ' : ''}memberCount > 0
+            order by memberCount desc, name, id limit 5
+        ) top5
+        left join ew_member_counts prior on prior.entity_type = ?
+            and prior.entity_id = top5.id
+            and prior.snapshot_date = current_date - interval 7 day
+        order by top5.memberCount desc, top5.name, top5.id`, [type]);
 }
 
 async function f(app) {
@@ -33,56 +50,21 @@ async function f(app) {
             (select count(*) from ew_characters where history_added = 0) history_pending_count,
             (select count(*) from ew_characters where recent_change = 1) recent_change_count,
             (select avg(memberCount) from ew_corporations where is_npc_corp = 0) avg_player_corporation_members,
-            (select avg(memberCount) from ew_alliances where corp_count > 0) avg_alliance_members,
-            (select corporation_id from ew_corporations where is_npc_corp = 0 order by memberCount desc, name asc limit 1) largest_corporation_id,
-            (select name from ew_corporations where is_npc_corp = 0 order by memberCount desc, name asc limit 1) largest_corporation_name,
-            (select memberCount from ew_corporations where is_npc_corp = 0 order by memberCount desc, name asc limit 1) largest_corporation_members,
-            (select alliance_id from ew_alliances order by memberCount desc, name asc limit 1) largest_alliance_id,
-            (select name from ew_alliances order by memberCount desc, name asc limit 1) largest_alliance_name,
-            (select memberCount from ew_alliances order by memberCount desc, name asc limit 1) largest_alliance_members
+            (select avg(memberCount) from ew_alliances where corp_count > 0) avg_alliance_members
     `);
 
-    const payload = {
-        title: 'Stats',
-        generated_at: new Date().toISOString(),
-        refresh_interval_hours: 8,
-        alliance_count: stats.alliance_count || 0,
-        corporation_count: stats.corporation_count || 0,
-        character_count: stats.character_count || 0,
-        player_corporation_count: stats.player_corporation_count || 0,
-        npc_corporation_count: stats.npc_corporation_count || 0,
-        allied_corporation_count: stats.allied_corporation_count || 0,
-        independent_corporation_count: stats.independent_corporation_count || 0,
-        active_corporation_count: stats.active_corporation_count || 0,
-        inactive_corporation_count: stats.inactive_corporation_count || 0,
-        non_empty_corporation_count: stats.non_empty_corporation_count || 0,
-        empty_corporation_count: stats.empty_corporation_count || 0,
-        populated_alliance_count: stats.populated_alliance_count || 0,
-        empty_alliance_count: stats.empty_alliance_count || 0,
-        faction_alliance_count: stats.faction_alliance_count || 0,
-        characters_in_alliances_count: stats.characters_in_alliances_count || 0,
-        unaffiliated_character_count: stats.unaffiliated_character_count || 0,
-        faction_character_count: stats.faction_character_count || 0,
-        faction_corporation_count: stats.faction_corporation_count || 0,
-        characters_in_npc_corporations_count: stats.characters_in_npc_corporations_count || 0,
-        characters_in_non_npc_corporations_count: stats.characters_in_non_npc_corporations_count || 0,
-        characters_in_faction_corporations_count: stats.characters_in_faction_corporations_count || 0,
-        characters_in_faction_alliances_count: stats.characters_in_faction_alliances_count || 0,
-        alliance_activity_score: Number(stats.alliance_activity_score || 0),
-        history_complete_count: stats.history_complete_count || 0,
-        history_pending_count: stats.history_pending_count || 0,
-        recent_change_count: stats.recent_change_count || 0,
-        avg_player_corporation_members: Number(stats.avg_player_corporation_members || 0),
-        avg_alliance_members: Number(stats.avg_alliance_members || 0),
-        largest_corporation_id: stats.largest_corporation_id || 0,
-        largest_corporation_name: stats.largest_corporation_name || 'N/A',
-        largest_corporation_members: stats.largest_corporation_members || 0,
-        largest_alliance_id: stats.largest_alliance_id || 0,
-        largest_alliance_name: stats.largest_alliance_name || 'N/A',
-        largest_alliance_members: stats.largest_alliance_members || 0
-	};
-	
-	console.log('[' + new Date().toISOString() + '] Stats generated');
-
-    await app.redis.set('stats:summary', JSON.stringify(payload));
+    const corporations = await leaders(app.mysql, 'corporation');
+    const alliances = await leaders(app.mysql, 'alliance');
+    const generated = new Date().toISOString();
+    const summary = {
+        ...stats, corporations, alliances,
+        generated_at: generated,
+        refresh_interval_hours: module.exports.span / 3600
+    };
+    const date = generated.slice(0, 10);
+    await app.mysql.query(`
+        insert into ew_site_stats (snapshot_date, summary) values (?, ?)
+        on duplicate key update summary = values(summary)`, [date, JSON.stringify(summary)]);
+    await app.mysql.query('delete from ew_site_stats where snapshot_date < date_sub(?, interval 89 day)', [date]);
+    console.log('[' + generated + '] Stats generated');
 }

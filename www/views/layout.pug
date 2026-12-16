@@ -1,6 +1,13 @@
+- const historyMark = Date.now() < Date.parse('2027-03-19') ? '*' : ''
+
+mixin historyNotice()
+  if historyMark
+    small.d-block.mb-3 * History builds daily until each time frame is complete. We expect completion on March 18, 2027.
+
 doctype html
 html
   head
+    meta(charset="utf-8")
     title= 'Eve Who - ' + title
     meta(name='viewport', content='width=device-width, initial-scale=1')
     meta(http-equiv='X-UA-Compatible', content='IE=edge')
@@ -44,14 +51,19 @@ html
     link(rel='stylesheet', href='/css/style.css?v=' + server_started)
     script(async='', src='https://cdn.fuseplatform.net/publift/tags/2/3785/fuse.js')
 
-  body.dark
+    block styles
+    if details
+      link(rel="stylesheet", href="/css/profile.css?v=" + server_started)
+      script(defer src="/js/profile.js?v=" + server_started)
+  body.dark(class=details ? "profile" : "")
     div.inverse.wrapper
         include navbar.pug
         div#topbanner.container
           div.d-flex.justify-content-center
             div(data-fuse='22353933784')
         div#content.container
-          hr
+          unless details
+            hr
           block content
         div.push
     div.d-none.ad-xl-block.left-sticky-ad(data-fuse='22353933787')
@@ -59,6 +71,9 @@ html
     div.inverse.container
       footer.footer
             small
+                p.text-center.mb-2
+                    sup.mr-1(aria-hidden='true') β
+                    | EveWho is back in beta. We’re testing new features and monitoring how they perform. These features are subject to change.
                 center
                     a(href="/character/1633218082") Brought to you by Squizz Caphinator
                     br

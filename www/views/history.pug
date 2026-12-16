@@ -1,56 +1,42 @@
 include image.pug
 
-mixin history(title, type, contents, joined, left, list_id, list_scope)
-  span.float-left.table-responsive
-    h4= title 
-
-    if (list_id > 0) 
-      nav.navbar.navbar-expand.navbar-light.bg-light
-        button.navbar-toggler(type='button', data-toggle='collapse', data-target='#charsbar', aria-controls='navbarSupportedContent', aria-expanded='false', aria-label='Toggle navigation')
-          span.navbar-toggler-icon
-        div#charsbar.collapse.navbar-collapse
-          ul.navbar-nav.mx-auto
-            li(which= 'current').nav-item.chars.active#charsCurrent
-              a.nav-link(href='')
-                | Current
-            li(which= 'joined').nav-item.chars.d-flex.justify-content-center#charsJoined
-              a.nav-link(href='')
-                | Joined
-            li(which= 'departed').nav-item.chars#charsDeparted
-              a.nav-link(href='')
-                | Departed
-
-
-    table.table.table-striped.table-bordered.table-hover.table-sm.delta-table
-      thead.thead-light
+mixin history(label, type, contents, list_id, list_scope)
+  .panel-top.mb-2.flex-wrap
+    h2= label
+    if list_id
+      nav#charsbar.d-flex(aria-label=label)
+        each tab in ['Current', 'Joined', 'Departed']
+          span(which=tab.toLowerCase() class=tab === 'Current' ? 'active' : '')
+            a(href='#char-tbody')= tab
+  table.table.table-sm.table-striped.table-bordered.table-hover
+    thead
+      tr
+        th(colspan=2) Name
+        unless list_id
+          th.duration Time in corporation
+        th#date-title= list_id ? 'Joined' : 'Employment dates'
+    tbody#char-tbody(list_id=list_id list_scope=list_scope)
+      each val in contents
         tr
-          th.image
-          th.name Name
-          th.joined.align-right
-            if !left && joined
-                | Joined
-      tbody(list_id = list_id, list_scope = list_scope)#char-tbody
-        if contents != undefined
-          each val in contents
-            tr
-              td.image
-                +image(type, val.id, 64, val.name)
-              td.name
-                a(href='/' + type + '/' + val.id)= val.name
-                if val.alliances && val.alliances.length > 0
-                  each alliance in val.alliances
-                    br
-                    +image('alliance', alliance.id, 24, alliance.name)
-                    |  
-                    a.small(href='/alliance/' + alliance.id)= alliance.name
-              td
-                if left
-                  span.dates.align-right.departed= val.end_date
-                  br
-                if joined
-                  span.dates.align-right.joined= val.start_date
-
-    button#loadMore.btn.btn-primary Load More
-    br
-    br
-    br
+          td.image
+            +image(type, val.id, 64, val.name)
+          td
+            a(href='/' + type + '/' + val.id)= val.name || val.id
+            each alliance in val.alliances || []
+              .sub-alliance.d-flex.align-items-center
+                +image('alliance', alliance.id, 24, alliance.name)
+                a(href='/alliance/' + alliance.id)= alliance.name
+                if alliance.closed
+                  span.text-muted (closed)
+          td.duration= val.days == null ? "" : Number(val.days).toLocaleString("en-US") + (val.days == 1 ? " day" : " days")
+          td
+            if val.start_date
+              span(class=val.end_date ? '' : 'gain')= val.end_date || 'Present'
+              br
+              = val.start_date
+      else
+        unless list_id
+          tr
+            td(colspan=4) No employment history.
+  if list_id
+    button#loadMore.btn.btn-sm.btn-outline-secondary(type='button') Load more

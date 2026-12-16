@@ -1,4 +1,6 @@
-module.exports.add = add;
+const PLAYER_CORP_MIN_ID = 1999999;
+const playerFilter = `is_npc_corp = 0 and corporation_id >= ${PLAYER_CORP_MIN_ID}`;
+module.exports = {add, PLAYER_CORP_MIN_ID, playerFilter};
 
 async function add(app, type, id) {
     if (id === undefined || id === null || id < 10000) return;
@@ -9,8 +11,8 @@ async function add(app, type, id) {
             query = 'insert ignore into ew_characters (character_id) values (?)';
             break;
         case 'corp':
-            query = 'insert ignore into ew_corporations (corporation_id) values (?)';
-            break;
+            return app.mysql.query('insert ignore into ew_corporations (corporation_id, is_npc_corp) values (?, ?)',
+                [id, Number(id < PLAYER_CORP_MIN_ID)]);
         case 'alli':
             query = 'insert ignore into ew_alliances (alliance_id) values (?)';
             break;

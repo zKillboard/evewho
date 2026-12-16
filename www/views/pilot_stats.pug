@@ -1,0 +1,137 @@
+mixin pilotFacts(d, s)
+  - const duration = n => n == null ? null : n.toLocaleString('en-US') + (n === 1 ? ' day' : ' days')
+  +fact('Birthday', s.birthday ? s.birthday + (s.estimated ? ' (est.)' : '') : 'Unknown')
+  +fact('Age', s.age)
+  +fact('Security status', d.sec_status)
+  if d.faction_id
+    +fact('Faction warfare', d.faction || 'Faction ' + d.faction_id)
+  each corp in leads || []
+    +fact('CEO of', corp.name || corp.corporation_id, '/corporation/' + corp.corporation_id)
+  +fact('Corporations', career.corporations)
+  +fact('Alliances', career.alliances)
+  if s.jobs
+    +fact('Current corp tenure', duration(s.current))
+    +fact('Current alliance tenure', duration(s.currentAlliance))
+    +fact('Average corp tenure', duration(s.mean))
+    +fact('Median corp tenure', duration(s.median))
+    +fact('Longest uninterrupted stay', duration(s.longest))
+    +fact('Corporation changes', s.corpChanges)
+    +fact('Alliance changes', s.allianceChanges)
+    +fact('Corps rejoined', s.rejoined)
+    +fact('Corp changes in 365 days', s.recent)
+    if s.player != null
+      +fact('Time in NPC corps', s.npc + '%')
+      +fact('Time in player corps', s.player + '%')
+      +fact('Time in an alliance', s.allied + '%')
+  if s.estimated
+    dd.estimate Birthday estimated from earliest employment.
+
+mixin track(label, type, periods)
+  .track
+    small= label
+    .intervals
+      each p in periods
+        a(href='/' + type + '/' + p.id style={left:p.left+'%',width:p.width+'%'} title=(p.name || p.id) + ' · ' + p.range + ' · ' + p.days + ' days' aria-label=(p.name || p.id) + ' ' + p.range)
+
+mixin timeline(s)
+  section.career-timeline
+    .panel-top
+      h2 Career timeline
+      small= s.first + ' – ' + s.last
+    +track('Corporation', 'corporation', s.jobs)
+    +track('Alliance', 'alliance', s.alliances)
+
+mixin pairedBars(rows, left, right, peak, start, end)
+  .paired
+    each row in rows
+      - const label = (row.year || row.date) + ' · ' + row[left] + ' ' + left + ', ' + row[right] + ' ' + right
+      .pair(style=row.column ? {'grid-column': row.column} : null title=label aria-label=label tabindex=0)
+        i(style={height:(100 / peak) * row[left] + '%'})
+        b(style={height:(100 / peak) * row[right] + '%'})
+  .ends
+    small= start || rows[0].year
+    if end || rows.length > 1
+      small= end || rows[rows.length-1].year
+
+mixin careerCharts(s)
+  section.pilot-block.charts
+    div
+      h2 Changes by year
+      .chart-key
+        span Corporations
+        span Alliances
+      +pairedBars(s.years, 'corps', 'alliances', s.peak)
+    div
+      h2 Membership distribution
+      if s.player != null
+        .distribution
+          i(style={width:s.npc+'%'})
+          i(style={width:s.independent+'%'})
+          i(style={width:s.allied+'%'})
+        each name, i in ['NPC', 'Independent', 'Allied']
+          .share
+            span= name + ' corporations'
+            strong= [s.npc, s.independent, s.allied][i] + '%'
+      else
+        small No recorded time yet.
+
+mixin seniority(percent)
+  section.pilot-block
+    h2 Corporation seniority
+    p= 'Senior to ' + percent + '% of other current members with known join dates.'
+    .comparison
+      i(style={width:percent+'%'})
+
+mixin reportList(title, entries)
+  div
+    h2= title
+    each entry in entries
+      .share
+        span= entry[0]
+        strong= entry[1].toLocaleString('en-US')
+    else
+      small No names available yet.
+
+mixin securityHistory(pilot)
+  section.pilot-block
+    .panel-top
+      h2= pilot ? 'Security status history' : 'Average security history'
+      small Last 90 days#{historyMark}
+    if security && security.length
+      - const low = Math.min(...security.map(r => +r.status))
+      - const high = Math.max(...security.map(r => +r.status))
+      .security-plot
+        each r in security
+          - const level = high === low ? 50 : 100 * (r.status - low) / (high - low)
+          i(style={left:(89-r.age)*100/89+'%',bottom:level+'%'} title=r.date + ' · ' + r.status tabindex=0)
+      .ends
+        small 89 days ago
+        small= 'Low ' + low + ' / High ' + high
+        small Today
+    else
+      small No security status observations yet.
+
+mixin combatHistory(pilot)
+  section.pilot-block.reports#combat
+    .panel-top
+      h2 zKillboard activity
+      small Last 90 days#{historyMark}
+    if combat && combat.days.length
+      .chart-key
+        span= combat.kills.toLocaleString('en-US') + ' kills'
+        span= combat.losses.toLocaleString('en-US') + ' losses'
+        if combat.pilots != null
+          small= combat.pilots.toLocaleString('en-US') + ' pilots'
+      +pairedBars(combat.days, 'kills', 'losses', combat.peak, combat.start, combat.end)
+      .charts
+        each key in ['destroyed', 'lost']
+          .share
+            span= 'ISK ' + key
+            strong= combat[key] == null ? 'Unknown' : Math.round(combat[key]).toLocaleString('en-US')
+      .charts.pilot-block
+        +reportList('Most flown ships', combat.ships)
+        +reportList('Most active regions', combat.regions)
+      if pilot
+        small Recorded killmails only. Each kill credits the full destroyed value to each attacker. Losses include dropped items.
+    else
+      small No killmails recorded in this period.

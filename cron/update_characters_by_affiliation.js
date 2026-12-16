@@ -1,91 +1,67 @@
+const {rosterChanged, withTransaction} = require('../classes/profileQueue');
+const entity = require('../classes/entity');
+const {HEADERS} = require('../classes/constants');
+
 module.exports = {
-    exec: f,
-    span: 60
+    exec: app => updateAffiliations(app, 'evewho:affiliates'),
+    span: 60,
+    updateAffiliations
 }
 
-var phin = require('phin').defaults({'headers': { 'User-Agent': 'evewho.com' } });
+async function updateAffiliations(app, bucket) {
+    if (app.util.isDowntime() || app.pause420) return;
 
-var m = false;
-var aff = 'evewho:affiliates';
+    const ids = await app.redis.spop(bucket, 1000);
+    if (!ids.length) return;
+    const res = await fetch('https://esi.evetech.net/characters/affiliation/', {
+        method: 'POST',
+        headers: {'User-Agent': process.env.USER_AGENT || 'evewho.com', 'Content-Type': 'application/json'},
+        signal: HEADERS.signal,
+        body: JSON.stringify(ids.map(Number))
+    });
+    if (!res.ok) throw new Error('ESI affiliation lookup failed (' + res.status + ')');
 
-async function f(app) {
-    if (app.util.isDowntime()) return;
-
-    if (m == false) {
-        try {
-            m = true;
-            let promises = [];
-
-            let chars = await app.redis.srandmember(aff, 1000);
-
-            let char_array = [];
-            let map = {};
-            for (let i =0; i < chars.length; i++) {
-                char_id = parseInt(chars[i]);
-                if (char_id == 'None') continue;
-                await app.redis.srem(aff, char_id);
-
-                char_array.push(char_id);
-                map[char_id] = chars[i];
-
-                if (char_array.length >= 1000) break;
-                if (app.pause420 == true) break;
-            }
-            if (app.pause420 == true) return;
-            if (char_array.length == 0) return;
-
-            let url = 'https://esi.evetech.net/characters/affiliation/'
-            let data = JSON.stringify(char_array);
-            let params = {url: url, method: 'post', data: data};
-            promises.push(phin(params).then(res => { parse(app, res, map); }).catch(e => { console.log(e); }));
-
-            await Promise.all(promises).catch();
-        } finally {
-            m = false;
-        }
-    }
-}
-
-async function parse(app, res, map) {
-    try {
-        let json = JSON.parse(res.body);
-        for (let i =0; i < json.length; i++) {
-            let info = json[i];
-            let char_id = info.character_id;
-            info.alliance_id = info.alliance_id || 0;
-            info.corporation_id = info.corporation_id || 0;
-            info.faction_id = info.faction_id || 0;
-            let prev = await app.mysql.query('select corporation_id, alliance_id, faction_id, lastEmploymentChange from ew_characters where character_id = ?', char_id);
-            prev = prev[0];
-
-            if (info.corporation_id > 100) await app.mysql.query('insert ignore into ew_corporations (corporation_id) values (?)', [info.corporation_id || 0]);
-            if (info.alliance_id > 10000) await app.mysql.query('insert ignore into ew_alliances (alliance_id) values (?)', [info.alliance_id || 0]);
-
-            let history = await app.mysql.query('select start_date from ew_history where character_id = ? order by record_id desc limit 1', char_id);
-			if (history.length > 0) {
-				const startDate = !(history[0].start_date instanceof Date) ? history[0].start_date  : new Date();
-				await app.mysql.query('update ew_characters set lastEmploymentChange = ? where character_id = ?', [startDate, char_id]);
-            }
-
-            if (info.corporation_id != prev.corporation_id || info.alliance_id != prev.alliance_id || info.faction_id != prev.faction_id) {
-                if (info.corporation_id == 1000001) {
-                    await app.mysql.query('update ew_characters set corporation_id = 1000001, alliance_id = 0, faction_id = 0 where character_id = ?', [char_id]);
-                }
-                else await app.mysql.query('update ew_characters set recent_change = 1, history_added = 0, corporation_id = ?, alliance_id = ?, faction_id = ? where character_id = ?', [info.corporation_id, info.alliance_id, info.faction_id, char_id]);
-
-            } else if (info.corporation_id != 1000001) {
-                // Double check latest history entry matches current corporation
-                var lastCorpRow = await app.mysql.query('select corporation_id from ew_history where character_id = ? order by start_date desc limit 1', char_id);
-                if (lastCorpRow == undefined || lastCorpRow.length == 0) lastCorpRow = [{corporation_id: 0}];
-                if (lastCorpRow[0].corporation_id != info.corporation_id) {
-                    await app.mysql.query("update ew_characters set history_added = 0 where character_id = ?", char_id);
-                }
-            }
-
-            await app.mysql.query('update ew_characters set lastAffUpdated = now() where character_id = ?', char_id)
+    for (const info of await res.json()) {
+        const id = info.character_id;
+        const corp = info.corporation_id || 0;
+        const recycled = corp === 1000001;
+        const alliance = recycled ? 0 : info.alliance_id || 0;
+        const faction = recycled ? 0 : info.faction_id || 0;
+        const [prev] = await app.mysql.query(`select c.corporation_id, c.alliance_id, c.faction_id,
+            h.start_date, h.corporation_id lastCorp from ew_characters c
+            left join ew_history h on h.record_id = (
+                select record_id from ew_history where character_id = c.character_id order by record_id desc limit 1
+            ) where c.character_id = ?`, [id]);
+        if (!prev) continue;
+        if (bucket === 'evewho:affiliates') {
+            await entity.add(app, 'corp', corp);
+            await entity.add(app, 'alli', alliance);
         }
 
-    } catch (e) {
-        console.log(e);
+        const moved = prev.corporation_id !== corp;
+        const allianceChanged = prev.alliance_id !== alliance;
+        const changed = moved || allianceChanged || prev.faction_id !== faction;
+        const update = mysql => mysql.query(`update ew_characters set lastAffUpdated = now(),
+            lastEmploymentChange = coalesce(?, lastEmploymentChange),
+            recycled_at = if(?, now(), recycled_at),
+            corporation_id = ?, alliance_id = ?, faction_id = ?,
+            recent_change = if(?, 1, recent_change), history_added = if(?, 0, history_added)
+            where character_id = ? and corporation_id = ? and alliance_id = ?`,
+            [prev.lastCorp === corp ? prev.start_date : null, moved && recycled, corp, alliance, faction, changed && !recycled,
+                !recycled && (changed || (prev.lastCorp || 0) !== corp), id, prev.corporation_id, prev.alliance_id]);
+
+        if (moved || allianceChanged) {
+            await withTransaction(app.mysql, async connection => {
+                const [result] = await update(connection);
+                if (!result.affectedRows) return;
+                if (allianceChanged) {
+                    await connection.query('update ew_alliances set recalc = 1 where alliance_id in (?, ?) and alliance_id > 0',
+                        [prev.alliance_id, alliance]);
+                }
+                if (moved) await rosterChanged(connection, [prev.corporation_id, corp]);
+            });
+        } else {
+            await update(app.mysql);
+        }
     }
 }

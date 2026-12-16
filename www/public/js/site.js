@@ -89,13 +89,11 @@ $(document).ready(function() {
 
     $('[data-toggle="tooltip"]').tooltip({trigger: 'click', title: 'data', placement: 'top'});
 
-    $("#loadMore").on('click', loadNextPage);
-    $("#charsbar a").on('click', changeWhich);
-
-    let tbody = $('#char-tbody');
-    if (tbody.length && tbody.attr('list_id') == undefined) $('#loadMore').remove();
-
-    loadNextPage();
+    if ($('#char-tbody[list_id]').length) {
+        $("#loadMore").on('click', loadNextPage);
+        $("#charsbar a").on('click', changeWhich);
+        loadNextPage();
+    }
 
     // Listen for / key, if pressed, put focus on search box (#autocomplete)
     $(document).keyup(function(e) {
@@ -112,37 +110,37 @@ function changeWhich(event) {
     $("#charsbar .active").removeClass('active');
     $(event.target).parent().addClass('active');
 
+    $('#date-title').text($(event.target).parent().attr('which') === 'current' ? 'Joined' : 'Departed / Joined');
     page = 1;
 
-    setTimeout(loadNextPage, 1);
+    loadNextPage();
     return false;
 }
 
 var page = 1;
-function loadNextPage(event) {
-    $("#loadMore").prop('disabled', true).show();
-    let which = $("#charsbar .active").attr('which');
-    let tbody = $('#char-tbody');
-
-    if (tbody.length && tbody.attr('list_id') != undefined) {
-        tbody = $(tbody[0]);
-      let listId = tbody.attr('list_id');
-      let listScope = tbody.attr('list_scope');
-      let url = '/list/corp/char/' + which + '/' + listId + '/' + page;
-      if (listScope == 'alliance') {
-        url = '/list/alli/corp/' + which + '/' + listId + '/' + page;
-      }
-        console.log(url);
-        $.get(url, function(data) { addHistoryData(tbody, data); });
-    }
+var rosterRequest;
+function loadNextPage() {
+    $("#loadMore").text('Loading…').prop('disabled', true).show();
+    const which = $("#charsbar .active").attr('which');
+    const tbody = $('#char-tbody');
+    const path = tbody.attr('list_scope') === 'alliance' ? 'alli/corp' : 'corp/char';
+    const url = '/list/' + path + '/' + which + '/' + tbody.attr('list_id') + '/' + page;
+    if (rosterRequest) rosterRequest.abort();
+    rosterRequest = $.get(url, function(data) { addHistoryData(tbody, data); })
+        .fail(function(_, status) {
+            if (status !== 'abort') $('#loadMore').text('Retry').prop('disabled', false);
+        });
 }
 
 function addHistoryData(tbody, data) {
-    tbody.append(data);
+    const before = tbody.children().length;
+    if (typeof data === 'string') tbody.append(data);
+    const added = tbody.children().length - before;
+    if (!added && !before) tbody.html('<tr><td colspan="3">No records found.</td></tr>');
     new LazyLoad({elements_selector: ".lazy"}).update();
-    if (data.length > 0) { 
+    if (added === 250 && page < 41) {
         page++;
-        $("#loadMore").prop('disabled', false).blur();
+        $("#loadMore").text('Load more').prop('disabled', false).blur();
     } else {
         $("#loadMore").hide();
     }

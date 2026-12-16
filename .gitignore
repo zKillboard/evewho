@@ -1,3 +1,4 @@
 /evewho.sh
 /node_modules
 /.env
+/scripts/.last-start

@@ -1,45 +1,178 @@
-include image.pug
-include td.pug
-include tda.pug
+include history.pug
+include pilot_stats.pug
 
-mixin details(details, type, id)
-  - var size = 256
-  span.float-left.table-responsive
-    h4= title
-    table.table.table-striped.table-bordered.table-hover.table-sm.delta-table
-      thead.thead-light
-        tr
-          th(colspan=2)
-            if details.character_id != undefined
-              +image('character', details.character_id, size)
-              - size = 64
-            if details.corporation_id != undefined
-              +image('corporation', details.corporation_id, size)
-              - size = 64
-            if details.alliance_id != undefined
-              +image('alliance', details.alliance_id, size)
-      tbody
-        +tda('Corporation', details.corp_name, 'corporation', details.corporation_id)
-        +tda('Alliance', details.alli_name, 'alliance', details.alliance_id)
-        +td('Ticker', details.ticker)
-        +td('Members', details.memberCount, 'number')
-        +td('Delta', details.diff, 'number')
-        +td('Sec.', details.avg_sec_status, 'numberd')
-        +td('Sec.', details.sec_status, 'numberd')
-        +tda('CEO', details.ceo_name, 'character', details.ceoID)
-        +tda('Executor', details.exec_corp_name, 'corporation', details.executor_corp)
-        +td('Corp Count', details.corp_count, 'number')
-        tr
-          td
-          td
-            a(href='https://zkillboard.com/' + type + '/' + id + '/', target= '_blank') zKillboard
-        if type == 'corporation'
-          tr
-            td
-            td
-              a(href='https://evemaps.dotlan.net/corp/' + details.name, target= '_blank') DOTLAN
-        if type == 'alliance'
-          tr
-            td
-            td
-              a(href='https://evemaps.dotlan.net/alliance/' + details.name, target= '_blank') DOTLAN
+mixin fact(label, value, href)
+  if value != null
+    .fact
+      dt= label
+      dd
+        if href
+          a(href=href)= value
+        else
+          = value
+
+mixin ranking(type, entries, heading, metric = 'days')
+  section.ranking
+    h2= heading || 'Longest ' + type + ' memberships'
+    if entries.length
+      .tenures
+        each entry in entries
+          a.tenure(href='/' + type + '/' + entry.id)
+            span
+              img(src='https://images.evetech.net/' + type + 's/' + entry.id + (type === 'character' ? '/portrait' : '/logo') + '?size=64' width=22 height=22 alt='')
+              = entry.name || entry.id
+              if entry.closed
+                small.text-muted= ' (closed)'
+            i
+              b(style={width: (100 / (entries[0][metric] || 1) * entry[metric]) + '%'})
+            if metric === 'size'
+              strong= entry.size.toLocaleString('en-US') + (entry.size === 1 ? ' pilot' : ' pilots')
+            else
+              strong= entry.days.toLocaleString('en-US') + (entry.days === 1 ? ' day' : ' days')
+    else
+      p.empty= type === 'alliance' ? 'No recorded alliance memberships.' : 'No dated employment records.'
+
+mixin profile(type)
+  - const d = details
+  - const id = d[type + '_id']
+  - const pilot = type === 'character'
+  - const alliance = type === 'alliance'
+  - const fmt = n => Number(n).toLocaleString('en-US')
+  main.directory
+    aside
+      header.identity.d-flex.align-items-center
+        .text-center.flex-shrink-0
+          img.avatar.d-block(src='https://images.evetech.net/' + type + 's/' + id + (pilot ? '/portrait' : '/logo') + '?size=256' alt=title)
+          if !pilot && d.ticker
+            small.d-block.mt-1= '[' + d.ticker + ']'
+        .identity-copy
+          h1= title
+          .affiliations
+            if d.corp_name
+              a(href='/corporation/' + d.corporation_id)
+                img(src='https://images.evetech.net/corporations/' + d.corporation_id + '/logo?size=64' alt='')
+                = d.corp_name
+            if d.alli_name
+              a(href='/alliance/' + d.alliance_id)
+                img(src='https://images.evetech.net/alliances/' + d.alliance_id + '/logo?size=64' alt='')
+                = d.alli_name
+          .destinations.d-flex.flex-wrap.mt-2
+            a(href='https://zkillboard.com/' + type + '/' + id + '/' target='_blank' rel='noopener')
+              img(src='/img/zkillboard.png' width=22 height=14 alt='')
+              | zKillboard
+            if !pilot
+              a(href='https://evemaps.dotlan.net/' + (alliance ? 'alliance/' : 'corp/') + encodeURIComponent(title) target='_blank' rel='noopener')
+                img(src='/img/dotlan.png' width=16 height=16 alt='')
+                | DOTLAN
+      if roster
+        nav.org-links.d-flex.flex-wrap(aria-label='Profile sections')
+          a(href='#membership') Membership
+          a(href='#combat') zKillboard activity
+          a(href='#roster') Roster
+      dl
+        if pilot
+          +pilotFacts(d, stats || {})
+        else
+          +fact('Founded', d.founded)
+          if roster
+            +fact('Age', roster.age)
+          +fact('CEO', d.ceo_name, '/character/' + d.ceoID)
+          +fact('Executor', d.exec_corp_name, '/corporation/' + d.executor_corp)
+          +fact('Faction warfare', d.faction)
+          if alliance
+            +fact('Corporations', fmt(d.corp_count))
+          if activity
+            +fact('Average security', d.avg_sec_status)
+          if roster && roster.net != null
+            +fact((alliance ? 'Net corporations' : 'Net pilots') + ' · 30 days' + historyMark, (roster.net > 0 ? '+' : '') + fmt(roster.net))
+            if roster.total
+              +fact('Average tenure', fmt(roster.mean) + ' days')
+              +fact('Median tenure', fmt(roster.median) + ' days')
+            each cohort in roster.retention
+              if cohort.total
+                .fact(title=cohort.retained + ' of ' + cohort.total + ' stayed continuously')
+                  dt= cohort.days + (alliance ? '-day corp retention' : '-day pilot retention') + historyMark
+                  dd= cohort.percent + '%'
+      if roster
+        if roster.total
+          section.ranking
+            h2= alliance ? 'Corporation tenure' : 'Pilot tenure'
+            small= fmt(roster.total) + (alliance ? ' Corporations' : ' current pilots with known join dates')
+            each range in roster.ranges
+              .tenure-band(title=fmt(range.count) + ' of ' + fmt(roster.total))
+                span= range.label
+                i
+                  b(style={width:(100 * range.count / roster.total) + '%'})
+                strong= fmt(range.count)
+          unless alliance
+            +ranking('character', roster.longest, 'Longest-serving pilots')
+        if security && security.length
+          +securityHistory(false)
+      if pilot
+        +ranking('corporation', career.longest)
+        +ranking('alliance', career.longestAlliances)
+    .records
+      if pilot || roster
+        +historyNotice()
+      if pilot && stats && stats.jobs
+        +timeline(stats)
+        +careerCharts(stats)
+      if activity
+        .charts#membership
+          section
+            .panel-top
+              h2 Members
+              if activity.members.length > 1
+                small= 'Last ' + activity.members.length + ' days' + ([30, 90].includes(activity.members.length) ? historyMark : '')
+              else if activity.members.length
+                small Today
+            .total= d.memberCount == null ? 'Unknown' : fmt(d.memberCount)
+              if activity.members.length > 1 && d.memberCount != null
+                - const change = d.memberCount - activity.members[0]
+                small(class=change < 0 ? 'loss' : 'gain')= (change > 0 ? '+' : '') + fmt(change)
+            .trend(data-series=activity.members)
+          section
+            .panel-top
+              h2= alliance ? 'Corporation activity' : 'Pilot activity'
+              small Last 30 days#{historyMark}
+            if activity.days
+              .movement(data-days=activity.days)
+            else
+              p.empty No activity snapshot yet.
+      else if !pilot
+        p.empty Rosters and activity are unavailable for NPC corporations.
+      if pilot || roster
+        +combatHistory(pilot)
+      - const hasHistory = type === 'corporation' && alliance_history && alliance_history.length
+      - const hasRankings = alliance && roster && (roster.longest.length || roster.largest.length)
+      if pilot || activity || hasHistory
+        div(class=(hasHistory || hasRankings) && activity ? 'roster-pair' : 'roster-row')
+          if hasRankings
+            .corp-rankings
+              if roster.longest.length
+                +ranking('corporation', roster.longest, 'Longest-serving corporations')
+              if roster.largest.length
+                +ranking('corporation', roster.largest, 'Largest corporations', 'size')
+          if hasHistory
+            section.alliance-history
+              h2 Alliance history
+              each row in alliance_history
+                .past
+                  a(href='/alliance/' + row.alliance_id)= row.alliance_name || 'Alliance ' + row.alliance_id
+                  if row.is_deleted
+                    span.text-muted= " (closed)"
+                  small= (row.start_date || 'Unknown') + ' – ' + (row.end_date || 'Present')
+                  if row.days != null
+                    small= fmt(row.days) + (row.days === 1 ? ' day' : ' days')
+          if pilot || activity
+            section.roster#roster
+              if pilot
+                +history('Employment history', 'corporation', history)
+              else if alliance
+                +history('Corporations', 'corporation', [], id, 'alliance')
+              else
+                +history('Characters', 'character', [], id, 'corporation')
+      if pilot
+        if stats && stats.seniority != null
+          +seniority(stats.seniority)
+        +securityHistory(true)

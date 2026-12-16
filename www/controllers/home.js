@@ -1,24 +1,22 @@
+const {readRanking} = require('../../util/corporationRankings');
+
 module.exports = {
 	paths: '/',
 	get: getData
 }
 
 
-const arrs = ['home:big_alliances', 'home:growing_alliances', 'home:shrinking_alliances', 'home:big_corporations', 'home:growing_corporations', 'home:shrinking_corporations'];
-
-async function getData(req, res) {
+async function getData(req) {
 	const app = req.app.app;
-
-	const o = {};
-	for (let i = 0; i < arrs.length; i++) {
-		const key = arrs[i];
-		let cached = await app.redis.get(key);
-		let value;
-		if (cached != null) value = await JSON.parse(cached);
-		else value = {};
-		o[key.replace('home:', '')] = value;
-	}
-	o.title = 'Home';
+	const o = {
+		title: 'Home',
+		big_corporations: await readRanking(app, 'corp:top_member_count1'),
+		growing_corporations: await readRanking(app, 'corp:growing_corporations1'),
+		shrinking_corporations: await readRanking(app, 'corp:shrinking_corporations1'),
+		big_alliances: JSON.parse(await app.redis.get('alli:top_10_alliances')) || [],
+		growing_alliances: JSON.parse(await app.redis.get('alli:growing_alliances')) || [],
+		shrinking_alliances: JSON.parse(await app.redis.get('alli:shrinking_alliances')) || []
+	};
 	return {
 		view: 'home.pug',
 		package: o,

@@ -1,3 +1,5 @@
+const {PLAYER_CORP_MIN_ID} = require('../../classes/entity');
+const {organization} = require('../../util/organization');
 module.exports = {
 	paths: '/corporation/:id',
 	get: getData
@@ -10,7 +12,9 @@ async function getData(req, res) {
 	const app = req.app.app;
 
 	const o = {};
-	let details = await app.mysql.query('select corp.*, al.name alli_name, is_npc_corp from ew_corporations corp left join ew_alliances al on corp.alliance_id = al.alliance_id where corporation_id = ?', req.params.id);
+	let details = await app.mysql.query(`select corp.*, date_format(corp.date_founded, '%Y/%m/%d') founded, al.name alli_name, f.name faction
+		from ew_corporations corp left join ew_alliances al on corp.alliance_id = al.alliance_id
+		left join ew_factions f on f.faction_id = corp.faction_id where corp.corporation_id = ?`, req.params.id);
 
 	if (details.length == 0) {
 		req.params.id = utf8.encode(req.params.id.replace(/\+/g, ' '));
@@ -29,15 +33,15 @@ async function getData(req, res) {
 	}
 
 	o.details = details[0];
-	if (o.details.is_npc_corp != 1) {
-		o.characters = []; //await app.mysql.query('select distinct ew.character_id id, name, date_format(start_date, "%Y/%m/%d %H:%i") start_date from ew_characters ew left join ew_history eh on ew.character_id = eh.character_id where ew.corporation_id = ? and eh.corporation_id = ? and end_date is null order by start_date desc limit 500', [req.params.id, req.params.id]);
+	if (!Number(o.details.is_npc_corp) && o.details.corporation_id >= PLAYER_CORP_MIN_ID) {
+		Object.assign(o, await organization(app.mysql, 'corporation', o.details));
 	}
 
 	o.alliance_history = await app.mysql.query(
 		`select h.record_id, h.alliance_id, h.is_deleted,
 		date_format(h.start_date, "%Y/%m/%d %H:%i") start_date,
 		date_format(h.end_date, "%Y/%m/%d %H:%i") end_date,
-		a.name alliance_name
+		datediff(coalesce(h.end_date, current_date), h.start_date) days, a.name alliance_name
 		from ew_corporation_alliance_history h
 		left join ew_alliances a on a.alliance_id = h.alliance_id
 		where h.corporation_id = ? and h.alliance_id != 0

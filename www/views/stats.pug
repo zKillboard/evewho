@@ -1,151 +1,129 @@
 extends layout
 
+block styles
+  link(rel='stylesheet' href='/css/stats.css?v=' + server_started)
+  script(defer src='/js/stats.js?v=' + server_started)
+
+mixin change(n)
+  if n != null
+    span.delta(class=n > 0 ? 'up' : n < 0 ? 'down' : '')= (n > 0 ? '+' : '') + fmt(n)
+
+mixin metric(label, value, digits = 0)
+  .stat-line
+    span= label
+    strong= fmt(value, digits)
+
+mixin comparison(label, first, second, a, b)
+  - const total = Number(a) + Number(b)
+  - const share = total ? 100 * a / total : 0
+  .comparison
+    .stat-line
+      h3.mb-0= label
+      if total
+        small= fmt(share, 1) + '% ' + first.toLowerCase()
+    .split(aria-hidden='true')
+      if total
+        i(style={width: share + '%'})
+        b
+    +metric(first, a)
+    +metric(second, b)
+
+mixin total(label, value, series)
+  h2.mb-0= label
+  .stat-total
+    = fmt(value)
+    if series
+      +change(series.change)
+  if series
+    .spark(data-points=series.points)
+      svg(viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true')
+        each line in series.segments
+          polyline(points=line vector-effect='non-scaling-stroke')
+      each p in series.points
+        i(style={left:p.x+'%',top:p.y+'%'})
+      input(type='range' min=0 max=series.points.length-1 value=series.points.length-1 aria-label=label + ' by date')
+      output
+    .stat-line.datespan
+      small= series.points[0].date
+      small= series.points[series.points.length-1].date
+
+mixin leaders(type, label, groups, link)
+  section
+    .stat-line
+      h2.mb-0= label
+      a(href=link) View all
+    if groups.length
+      table.table.table-sm.table-striped
+        thead
+          tr
+            th Name
+            th Members
+            th 7d change
+        tbody
+          each group in groups
+            tr
+              td
+                a.d-flex.align-items-center(href='/' + type + '/' + group.id)
+                  img(src='https://images.evetech.net/' + type + 's/' + group.id + '/logo?size=64' width=32 height=32 alt='')
+                  = group.name || group.id
+              td
+                = fmt(group.memberCount)
+                .relative-size(aria-hidden='true')
+                  i(style={width: (100 / groups[0].memberCount * group.memberCount) + '%'})
+              td
+                if group.weeklyChange != null
+                  +change(group.weeklyChange)
+                else
+                  | —
+    else
+      small No rankings available yet.
+
 block content
-    - const fmt = (value, digits = 0) => Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
-    div.row.justify-content-center
-        div.col-12
-            div.d-flex.justify-content-between.align-items-start.flex-wrap.mb-3
-                div
-                    h1.h3.mb-1 Site Stats
-                    if generated_at
-                        p.text-muted.mb-0 Cached #{new Date(generated_at).toUTCString()} and refreshed every #{refresh_interval_hours} hours.
-                    else
-                        p.text-muted.mb-0 Cache not populated yet. This page will fill in after the stats cron runs.                    
-            div.row
-                div.col-md-4.mb-3
-                    div.card.h-100
-                        div.card-body
-                            h2.h5 Totals
-                            table.table.table-sm.mb-0.stats-table.stats-table-numeric
-                                tbody
-                                    tr
-                                        td Alliances
-                                        td.text-right= fmt(alliance_count)
-                                    tr
-                                        td Corporations
-                                        td.text-right= fmt(corporation_count)
-                                    tr
-                                        td Characters
-                                        td.text-right= fmt(character_count)
-                div.col-md-4.mb-3
-                    div.card.h-100
-                        div.card-body
-                            h2.h5 Largest Groups
-                            table.table.table-sm.mb-0.stats-table
-                                tbody
-                                    tr
-                                        td Corporation
-                                        td.text-right
-                                            div
-                                                a(href=(largest_corporation_id ? '/corporation/' + largest_corporation_id : '/corp/'))= largest_corporation_name
-                                            small.text-muted= fmt(largest_corporation_members) + ' members'
-                                    tr
-                                        td Alliance
-                                        td.text-right
-                                            div
-                                                a(href=(largest_alliance_id ? '/alliance/' + largest_alliance_id : '/alli/'))= largest_alliance_name
-                                            small.text-muted= fmt(largest_alliance_members) + ' members'
-                div.col-md-4.mb-3
-                    div.card.h-100
-                        div.card-body
-                            h2.h5 Averages
-                            table.table.table-sm.mb-0.stats-table.stats-table-numeric
-                                tbody
-                                    tr
-                                        td Avg corp size
-                                        td.text-right= fmt(avg_player_corporation_members, 1)
-                                    tr
-                                        td Avg alliance size
-                                        td.text-right= fmt(avg_alliance_members, 1)
-            div.row
-                div.col-md-4.mb-3
-                    div.card.h-100
-                        div.card-body
-                            h2.h5 Characters
-                            table.table.table-striped.table-sm.mb-0.stats-table.stats-table-numeric
-                                tbody
-                                    tr
-                                        td w/ Alliance
-                                        td.text-right= fmt(characters_in_alliances_count)
-                                    tr
-                                        td In NPC corps
-                                        td.text-right= fmt(characters_in_npc_corporations_count)
-                                    tr
-                                        td In non-NPC corps
-                                        td.text-right= fmt(characters_in_non_npc_corporations_count)
-                                    tr
-                                        td w/ Faction
-                                        td.text-right= fmt(faction_character_count)
-                                    tr
-                                        td Unaffiliated
-                                        td.text-right= fmt(unaffiliated_character_count)
-                                    tr
-                                        td History imported
-                                        td.text-right= fmt(history_complete_count)
-                                    tr
-                                        td Pending history import
-                                        td.text-right= fmt(history_pending_count)
-                                    tr
-                                        td Recent change flag
-                                        td.text-right= fmt(recent_change_count)
-                div.col-md-4.mb-3
-                    div.card.h-100
-                        div.card-body
-                            h2.h5 Corporations
-                            table.table.table-striped.table-sm.mb-0.stats-table.stats-table-numeric
-                                tbody
-                                    tr
-                                        td Non-NPC
-                                        td.text-right= fmt(player_corporation_count)
-                                    tr
-                                        td NPC
-                                        td.text-right= fmt(npc_corporation_count)
-                                    tr
-                                        td w/ Faction
-                                        td.text-right= fmt(faction_corporation_count)
-                                    tr
-                                        td Chars in faction corps
-                                        td.text-right= fmt(characters_in_faction_corporations_count)
-                                    tr
-                                        td w/ Alliance
-                                        td.text-right= fmt(allied_corporation_count)
-                                    tr
-                                        td Independent
-                                        td.text-right= fmt(independent_corporation_count)
-                                    tr
-                                        td Active
-                                        td.text-right= fmt(active_corporation_count)
-                                    tr
-                                        td Inactive
-                                        td.text-right= fmt(inactive_corporation_count)
-                                    tr
-                                        td Open
-                                        td.text-right= fmt(non_empty_corporation_count)
-                                    tr
-                                        td Closed
-                                        td.text-right= fmt(empty_corporation_count)
-                div.col-md-4.mb-3
-                    div.card.h-100
-                        div.card-body
-                            h2.h5 Alliances
-                            table.table.table-striped.table-sm.mb-0.stats-table.stats-table-numeric
-                                tbody
-                                    tr
-                                        td Open
-                                        td.text-right= fmt(populated_alliance_count)
-                                    tr
-                                        td Characters total
-                                        td.text-right= fmt(characters_in_alliances_count)
-                                    tr
-                                        td Chars in faction alliances
-                                        td.text-right= fmt(characters_in_faction_alliances_count)
-                                    tr
-                                        td w/ Faction
-                                        td.text-right= fmt(faction_alliance_count)
-                                    tr
-                                        td Activity
-                                        td.text-right= fmt(alliance_activity_score, 2)
-                                    tr
-                                        td Closed
-                                        td.text-right= fmt(empty_alliance_count)
-    p.text-muted.small.mb-0 Activity metrics are based on recruitment in the last 90 days.
+  - const fmt = (n, digits = 0) => Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
+  main.site-stats
+    header.stat-line.flex-wrap.mb-4
+      h1.mb-0 Site stats
+      if generated_at
+        small Updated #{new Date(generated_at).toUTCString()} · Every #{refresh_interval_hours} hours
+    if !generated_at
+      p Totals will appear after the first stats refresh.
+    else
+      .stats-grid
+        section
+          +total('Characters', character_count, trends.character)
+          +comparison('Corporation type', 'Player', 'NPC', characters_in_non_npc_corporations_count, characters_in_npc_corporations_count)
+          +comparison('Alliance membership', 'Allied', 'Unaffiliated', characters_in_alliances_count, unaffiliated_character_count)
+          +metric('Faction warfare', faction_character_count)
+          +metric('In faction corporations', characters_in_faction_corporations_count)
+          +metric('In faction alliances', characters_in_faction_alliances_count)
+        section
+          +total('Corporations', corporation_count, trends.corporation)
+          +comparison('Player corporations', 'Active', 'Inactive', active_corporation_count, inactive_corporation_count)
+          +comparison('Alliance membership', 'Allied', 'Independent', allied_corporation_count, independent_corporation_count)
+          +metric('Player corporations', player_corporation_count)
+          +metric('NPC corporations', npc_corporation_count)
+          +metric('Player corps with members', non_empty_corporation_count)
+          +metric('Player corps without members', empty_corporation_count)
+          +metric('Faction warfare', faction_corporation_count)
+          +metric('Average player corp size', avg_player_corporation_members, 1)
+        section
+          +total('Alliances', alliance_count, trends.alliance)
+          +comparison('Member corporations', 'Populated', 'Empty', populated_alliance_count, empty_alliance_count)
+          +comparison('Faction warfare', 'Enlisted', 'Other', faction_alliance_count, alliance_count - faction_alliance_count)
+          +metric('Characters in alliances', characters_in_alliances_count)
+          +metric('Average populated alliance size', avg_alliance_members, 1)
+          +metric('Average activity score', alliance_activity_score, 2)
+      p.stats-note
+        if trends.character
+          | Changes beside totals cover the dates shown.
+        |  Activity scores reflect recruitment over the last 90 days#{historyMark}.
+      +historyNotice()
+      .stats-grid.ranks
+        +leaders('corporation', 'Largest player corporations', corporations, '/corp/')
+        +leaders('alliance', 'Largest alliances', alliances, '/alli/')
+      section.imports.mt-3
+        h2.mb-0 Character history
+        .stats-grid
+          +metric('Imported', history_complete_count)
+          +metric('Pending import', history_pending_count)
+          +metric('Flagged for recent changes', recent_change_count)

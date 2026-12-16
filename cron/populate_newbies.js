@@ -12,9 +12,10 @@ async function f(app) {
 	if (process.env.NODE_ENV == 'dev') return;
 	
     try {
-        if (max_char_id === undefined) {
+        if (max_char_id == null) {
             max_char_id = await app.mysql.queryField('char_id', 'select max(character_id) char_id from ew_characters where character_id > 2112000000 and character_id < 2200000000');
         }
+        if (max_char_id == null) return; // Wait for a recent character from the live feeds.
         let delta = Math.floor(Math.random() * 100) + 1;
         let next_id = max_char_id + delta;
 

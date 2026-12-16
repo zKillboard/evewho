@@ -1,3 +1,4 @@
+const {organization} = require('../../util/organization');
 const utf8 = require('utf8');
 
 module.exports = {
@@ -9,7 +10,8 @@ async function getData(req, res) {
 	const app = req.app.app;
 
 	const o = {};
-	let details = await app.mysql.query('select * from ew_alliances where alliance_id = ?', req.params.id);
+	let details = await app.mysql.query(`select a.*, date_format(a.date_founded, '%Y/%m/%d') founded, f.name faction
+		from ew_alliances a left join ew_factions f on f.faction_id = a.faction_id where a.alliance_id = ?`, req.params.id);
 	if (details.length == 0) {
 		req.params.id = utf8.encode(req.params.id.replace(/\+/g, ' '));
 		details = await app.mysql.query('select alliance_id from ew_alliances where name = CONVERT(? USING latin1)', [req.params.id]);
@@ -28,7 +30,7 @@ async function getData(req, res) {
 	}
 
 	o.details = details[0];
-	o.corporations = [];
+	Object.assign(o, await organization(app.mysql, 'alliance', o.details));
 	const corp_count = await app.mysql.query('select count(*) corp_count from ew_corporations where alliance_id = ?', req.params.id);
 	o.details.corp_count = corp_count[0].corp_count;
 

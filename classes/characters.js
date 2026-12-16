@@ -1,36 +1,51 @@
+const {queueProfiles, rosterChanged, saveHistory, withTransaction} = require('./profileQueue');
+const entity = require('./entity');
 
 let parse = async function(app, res, char_id, url) {
 	try {
-		res = await res;
-		if (res.status == 404) {
-			const fallbackName = `Character ${char_id}`;
-			await app.mysql.query(`
-				update ew_characters
-				set name_phonetic = if(name = '', soundex(?), name_phonetic),
-					name = if(name = '', ?, name),
-					history_added = 1,
-					lastUpdated = now(),
-					lastNameUpdate = now(),
-					recent_change = 0,
-					faction_id = 0,
-					alliance_id = 0,
-					corporation_id = 1000001
-				where character_id = ?
-			`, [fallbackName, fallbackName, char_id]);
-		}
-        else if (res.status == 200) {
-			var body = await res.json();
+		if (res.status == 200 || res.status == 404) {
+			const body = res.status == 200 ? await res.json() : null;
+			await withTransaction(app.mysql, async connection => {
+				const [[previous]] = await connection.query(`
+					select corporation_id, alliance_id, name, date_format(birthday, '%Y-%m-%d') birthday
+					from ew_characters where character_id = ? for update`, [char_id]);
+				if (!previous) return;
+				if (res.status == 404) {
+					const fallbackName = `Character ${char_id}`;
+					await connection.query(`
+						update ew_characters
+						set name_phonetic = if(name = '', soundex(?), name_phonetic),
+							name = if(name = '', ?, name),
+							history_added = 1, lastUpdated = now(), lastNameUpdate = now(),
+							recycled_at = if(corporation_id = 1000001, recycled_at, now()),
+							recent_change = 0, faction_id = 0, alliance_id = 0, corporation_id = 1000001
+						where character_id = ?
+					`, [fallbackName, fallbackName, char_id]);
+					if (previous.alliance_id) await connection.query('update ew_alliances set recalc = 1 where alliance_id = ?', [previous.alliance_id]);
+					await rosterChanged(connection, [previous.corporation_id]);
+					return;
+				}
 
-            await app.mysql.query('update ew_characters set lastUpdated = now(), recent_change = 0 where character_id = ?', [char_id]);
-            let r = await app.mysql.query('update ew_characters set name = ?, sec_status = ? where character_id = ?', [body.name, body.security_status || 0, char_id]);
-            if (r.changedRows > 0) {
-                await app.mysql.query('update ew_characters set history_added = 0 where character_id = ?', [char_id]);
-                await app.mysql.query('update ew_corporations set recalc = 1 where corporation_id = ?', [body.corporation_id || 0]);
-                await app.mysql.query('update ew_alliances set recalc = 1 where alliance_id = ?', [body.alliance_id || 0]);
-                // console.log('Updating: ', char_id, body.name);
-            }
-            if (body.corporation_id > 100) await app.mysql.query('insert ignore into ew_corporations (corporation_id) values (?)', [body.corporation_id || 0]);
-            if (body.alliance_id > 10000) await app.mysql.query('insert ignore into ew_alliances (alliance_id) values (?)', [body.alliance_id || 0]);
+				const birthday = body.birthday ? body.birthday.slice(0, 10) : null;
+				await connection.query(`update ew_characters set lastUpdated = now(), recent_change = 0,
+					birthday = coalesce(?, birthday) where character_id = ?`, [birthday, char_id]);
+				if (Number.isFinite(body.security_status)) {
+					await connection.query(`insert into ew_security_history (character_id, observed, status)
+						values (?, utc_date(), ?) on duplicate key update status = values(status)`, [char_id, body.security_status]);
+				}
+				const [result] = await connection.query('update ew_characters set name = ?, sec_status = ? where character_id = ?',
+					[body.name, body.security_status || 0, char_id]);
+				if (result.changedRows > 0) {
+					await connection.query('update ew_characters set history_added = 0 where character_id = ?', [char_id]);
+					await connection.query('update ew_corporations set recalc = 1 where corporation_id = ?', [body.corporation_id || 0]);
+					await connection.query('update ew_alliances set recalc = 1 where alliance_id = ?', [body.alliance_id || 0]);
+				}
+				if (body.corporation_id > 100) await entity.add({mysql: connection}, 'corp', body.corporation_id);
+				if (body.alliance_id > 10000) await entity.add({mysql: connection}, 'alli', body.alliance_id);
+				if (previous.name !== body.name || (birthday && previous.birthday !== birthday)) {
+					await queueProfiles(connection, 'corporation', [previous.corporation_id]);
+				}
+			});
         } else {
             app.error_count++;
             setTimeout(function() { app.error_count--; }, 1000);
@@ -56,22 +71,14 @@ let parse_corps = async function (app, res, row, url) {
 			var raw = await res.text();
 			var body = JSON.parse(raw);
 
-            //await app.mysql.query('delete from ew_history where character_id = ?', [char_id]);
             for (let i = 0; i < body.length; i++) {
                 let row = body[i];
                 if (!corps_set.has(row.corporation_id)) {
-                    await app.mysql.query('insert ignore into ew_corporations (corporation_id) values (?)', [row.corporation_id]);
+                    await entity.add(app, 'corp', row.corporation_id);
                     corps_set.add(row.corporation_id);
                 }
-                // Convert ISO 8601 datetime to MySQL datetime format
-                const startDate = row.start_date ? row.start_date.replace('T', ' ').replace('Z', '') : null;
-                await app.mysql.query('replace into ew_history (record_id, character_id, corporation_id, start_date) values (?, ?, ?, ?)', [row.record_id, char_id, row.corporation_id, startDate]);
-			}
-			await app.mysql.query('with x as (select record_id, lead(start_date) over (partition by character_id order by record_id) next_start_date from ew_history where character_id = ?) update ew_history h join x on x.record_id = h.record_id set h.end_date = x.next_start_date where h.character_id = ? and not (h.end_date <=> x.next_start_date);', [char_id, char_id]);
-			if (row.corporation_id == 1000001) {
-				await app.mysql.query('update ew_history set end_date = start_date where end_date is null and character_id = ?', [char_id]);
-			}
-			await app.mysql.query('update ew_characters set history_added = 1 where character_id = ?', [char_id]);
+            }
+			await saveHistory(app.mysql, 'corporation', char_id, body);
 			console.log('Updated history for ' + row.name);
         } else {
 			if (res.status != 502) console.log(res.status + ' ' + url);
@@ -80,6 +87,7 @@ let parse_corps = async function (app, res, row, url) {
             app.error_count++;
             setTimeout(function() { app.error_count--; }, 1000);
 			console.error(url, res.status, e);
+			throw e;
     }
 }
 
