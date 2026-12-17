@@ -51,3 +51,80 @@ test('Stats renders empty, single-day and multi-day SQL results', async () => {
     rows[0].recruiting_corporation_count = 0;
     assert.match(await render(), /<\/small><\/h2><div class="stat-total">3<span class="delta up">\+3/);
 });
+
+test('directory rankings show member changes, corporation counts and security separately', async () => {
+    const rows = [
+        {id: 98000001, name: 'Growing', memberCount: 1200, diff: 3, avg_sec_status: -2.5},
+        {id: 98000002, name: 'Flat', memberCount: 2400, diff: 0},
+        {id: 98000003, name: 'Shrinking', memberCount: 0, diff: -2}
+    ];
+    for (const page of ['home', 'corps', 'allis']) {
+        const template = pug.compileFile('www/views/' + page + '.pug');
+        const controller = require('../www/controllers/' + page);
+        const render = async get => template((await controller.get({app: {app: {redis: {get}}}})).package);
+        assert.match(await render(async () => null), /No rankings available yet/);
+        const html = await render(async key => JSON.stringify(key === 'alli:dead_alliances'
+            ? [{id: 42, name: 'Empty', corp_count: 0, diff: -5}] : rows));
+        assert.doesNotMatch(html, /NaN|Infinity|200%/);
+        assert.match(html, /1,200/);
+        assert.match(html, /class="delta up">\+3/);
+        assert.match(html, /class="delta down">-2/);
+        for (const section of html.split('<section>').slice(1)) {
+            if (section.includes('>Growing ') || section.includes('>Shrinking ')) {
+                assert.doesNotMatch(section, /98000002/);
+            }
+        }
+        if (page !== 'home') assert.match(html, /<td>-2\.5<\/td>/);
+        if (page === 'allis') {
+            const most = html.split('>Most Corporations</h2>')[1].split('</section>')[0];
+            assert.match(most, /<th>Corporations<\/th><th>7d pilot change<\/th>/);
+            assert.match(most, /class="delta up">\+3/);
+            assert.match(html, /<th>Name<\/th><th>7d change<\/th>/);
+        }
+    }
+});
+
+test('Characters renders eight cached rankings and keeps the last snapshot on refresh failure', async () => {
+    const cache = new Map();
+    const redis = {get: key => cache.get(key) || null, set: (key, value) => cache.set(key, value)};
+    const app = {redis, mysql: {}};
+    const page = require('../www/controllers/chars');
+    const template = pug.compileFile('www/views/chars.pug');
+    const render = async () => template((await page.get({app: {app}})).package);
+    assert.match(await render(), /No rankings available yet/);
+
+    const rows = ['allianceChanges', 'corpReturns', 'ceos', 'founders', 'joins', 'returns', 'hoppers', 'internalMoves']
+        .map(category => ({category, id: 42, name: 'Pilot', score: '1200.00'}));
+    rows.push({category: 'hoppers', id: 44, score: 5400});
+    rows[2].corp_id = 98000001;
+    rows[2].corp_name = 'Example';
+    rows.push({category: 'allianceChanges', id: 43, score: 600});
+    app.mysql.query = async () => rows;
+    const refresh = require('../cron/character_career_rankings').exec;
+    await refresh(app);
+    const html = await render();
+    assert.match(html, />Alliances<.*>Corporations<.*href="\/char\/" aria-current="page">Characters<.*>Stats</);
+    assert.equal(html.match(/<table /g).length, 8);
+    assert.match(html, /Most Frequent Corporation Hoppers/);
+    assert.match(html, /20m 0s/);
+    assert.match(html, /1h 30m/);
+    assert.doesNotMatch(html, /450%|NaN|Infinity/);
+    assert.match(html, /Most Corporation Changes Without Changing Alliance/);
+    assert.match(html, /Most Alliance Changes/);
+    assert.match(html, /Most Returns to One Corporation/);
+    assert.match(html, /Most Corporations Founded in the Last Year/);
+    assert.doesNotMatch(html, /Last 30 days|CEO membership/);
+    assert.ok(html.indexOf('Only characters who changed corporations in the last year') > html.lastIndexOf('</table>'));
+    assert.match(html, /href="\/character\/42">Pilot/);
+    assert.match(html, /href="\/corporation\/98000001">Example/);
+    assert.match(html, /1,200/);
+    assert.doesNotMatch(html, /CEOs of Oldest Corporations/);
+    assert.doesNotMatch(html, /Longest Memberships Ended|Longest Absences Before Returning/);
+    assert.match(html, /width:50%/);
+    app.mysql.query = async () => { throw new Error('timeout'); };
+    await assert.rejects(refresh(app), /timeout/);
+    assert.equal(await render(), html);
+    app.mysql.query = async () => rows.slice(0, 1);
+    await refresh(app);
+    assert.equal((await render()).match(/<table /g).length, 1);
+});

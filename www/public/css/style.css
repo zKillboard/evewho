@@ -17,13 +17,6 @@ html { overflow-y: scroll; }
 
 .tiny { font-size: 1%; }
 
-.align-right { text-align: right; }
-
-.delta-table tbody tr td.image { width: 32px; }
-.delta-table tbody tr td.name { width: 318px; }
-.delta-table tbody tr td.count { width: 90px; }
-.delta-table tbody tr td.delta { width: 60px; }
-
 .dates {
   float: right;
   min-width: 135px;
@@ -120,9 +113,16 @@ body.dark .navbar-light .navbar-nav .nav-link:focus {
   color: #b5b5b5;
 }
 
-body.dark .navbar-light .navbar-nav .nav-link:hover,
+body.dark .navbar-light .navbar-nav .nav-link:hover {
+  color: #ffb347;
+}
+
+body.dark .main-nav .current-page,
 body.dark .navbar-light .navbar-nav .active > .nav-link {
   color: #ffb347;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 body.dark .navbar-light .navbar-toggler {
@@ -157,8 +157,7 @@ body.dark .table {
   background: #000;
 }
 
-body.dark .table thead th,
-body.dark .delta-table thead th {
+body.dark .table thead th {
   background: #1a1a1a;
   color: #ddd;
   border-color: #333;

@@ -47,8 +47,9 @@ async function checkCorporation(app, previous) {
                     body.date_founded?.slice(0, 10) || null, alliance, body.faction_id || 0, body.ceo_id || 0,
                     count, name, entity.latin1(body.ticker), body.tax_rate || 0, corp_id
                 ]);
-                await connection.query('update ew_corporations set recalc = greatest(recalc, ?), lastUpdated = now() where corporation_id = ?',
-                    [result.changedRows > 0 ? 1 : 0, corp_id]);
+                await connection.query(`update ew_corporations set creator_id = coalesce(?, creator_id),
+                    recalc = greatest(recalc, ?), lastUpdated = now() where corporation_id = ?`,
+                    [body.creator_id || null, result.changedRows > 0 ? 1 : 0, corp_id]);
 
                 if (sizeChanged || previous.alliance_id !== alliance || previous.name !== name) {
                     await queueProfiles(connection, 'alliance', [previous.alliance_id, alliance]);

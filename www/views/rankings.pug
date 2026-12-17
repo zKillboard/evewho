@@ -1,0 +1,14 @@
+extends layout
+include leaders.pug
+
+block styles
+  link(rel='stylesheet' href='/css/stats.css?v=' + server_started)
+
+block content
+  - const fmt = (n, digits = 0) => Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
+  - const growing = rows => (rows || []).filter(row => row.diff > 0)
+  - const shrinking = rows => (rows || []).filter(row => row.diff < 0)
+  main.site-stats
+    .stats-grid.ranks
+      block rankings
+    block key

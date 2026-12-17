@@ -1,0 +1,62 @@
+extends rankings
+
+mixin pilots(heading, key, unit)
+  - const rows = rankings[key]
+  section
+    .stat-line
+      h2.mb-0= heading
+    if rows && rows.length
+      table.table.table-sm.table-striped.table-hover
+        thead
+          tr
+            th Name
+            th= unit
+        tbody
+          each pilot in rows
+            tr
+              td
+                .d-flex.align-items-center
+                  img.flex-shrink-0(src='https://images.evetech.net/characters/' + pilot.id + '/portrait?size=64' width=32 height=32 loading='lazy' alt='')
+                  .ml-2
+                    a(href='/character/' + pilot.id)= pilot.name || pilot.id
+                    if pilot.corp_id
+                      small.d-block
+                        a(href='/corporation/' + pilot.corp_id)= pilot.corp_name || pilot.corp_id
+              td
+                if key === 'hoppers'
+                  - const seconds = Math.round(pilot.score)
+                  if seconds < 60
+                    = seconds + 's'
+                  else if seconds < 3600
+                    = Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's'
+                  else
+                    = fmt(Math.floor(seconds / 3600)) + 'h ' + Math.floor(seconds % 3600 / 60) + 'm'
+                else
+                  = fmt(pilot.score)
+                .relative-size(aria-hidden='true')
+                  i(style={width: (100 * pilot.score / (key === 'hoppers' ? rows[rows.length - 1].score : rows[0].score)) + '%'})
+    else
+      small No rankings available yet.
+
+block rankings
+  +pilots('Most Alliance Changes', 'allianceChanges', 'Changes')
+  +pilots('Most Returns to One Corporation', 'corpReturns', 'Returns')
+  +pilots('CEOs of Largest Corporations', 'ceos', 'Members')
+  +pilots('Most Corporations Founded in the Last Year', 'founders', 'Corporations')
+  +pilots('Most Corporations Joined', 'joins', 'Corporations')
+  +pilots('Most Corporations Rejoined', 'returns', 'Corporations')
+  +pilots('Most Frequent Corporation Hoppers', 'hoppers', 'Median Stay')
+  +pilots('Most Corporation Changes Without Changing Alliance', 'internalMoves', 'Changes')
+
+block key
+  small.d-block Only characters who changed corporations in the last year are included.
+  small.d-block Most Frequent Corporation Hoppers ranks pilots with at least 20 player corporation memberships by shortest median stay, including the current stay.
+  small.d-block Most Corporation Changes Without Changing Alliance counts direct moves between corporations in the same alliance.
+  small.d-block Most Corporations Joined counts each player corporation once per pilot.
+  small.d-block.mt-2
+    strong Most Returns to One Corporation
+    |  counts every time a pilot leaves and rejoins their current player corporation. The first join doesn’t count.
+  small.d-block
+    strong Most Corporations Rejoined
+    |  counts how many different player corporations the pilot has rejoined over their career. Each counts once, regardless of how often they returned.
+  small.d-block For example, a pilot who returned to their current corporation 12 times and to two others once each has 12 returns to one corporation and 3 corporations rejoined.

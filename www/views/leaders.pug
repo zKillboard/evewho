@@ -1,0 +1,49 @@
+mixin change(n)
+  if n != null
+    span.delta(class=n > 0 ? 'up' : n < 0 ? 'down' : '')= (n > 0 ? '+' : '') + fmt(n)
+
+mixin leaders(type, label, groups, metric = 'diff', link)
+  section
+    .stat-line
+      h2.mb-0= label
+      if link
+        a(href=link) View all
+    if groups && groups.length
+      - const field = metric === 'corp_count' ? 'diff' : metric
+      - const hasCounts = groups.some(group => group.memberCount != null)
+      - const largest = Math.max(...groups.map(group => group.memberCount || 0))
+      table.table.table-sm.table-striped.table-hover
+        thead
+          tr
+            th Name
+            if hasCounts
+              th= metric === 'corp_count' ? 'Corporations' : 'Members'
+            if metric === 'corp_count'
+              th 7d pilot change
+            else
+              th= metric === 'avg_sec_status' ? 'Avg. security' : '7d change'
+        tbody
+          each group in groups
+            tr
+              td
+                a.d-flex.align-items-center(href='/' + type + '/' + group.id)
+                  img.flex-shrink-0(src='https://images.evetech.net/' + type + 's/' + group.id + '/logo?size=64' width=32 height=32 loading='lazy' alt='')
+                  = group.name || group.id
+              if hasCounts
+                td
+                  if group.memberCount != null
+                    = fmt(group.memberCount)
+                    if largest
+                      .relative-size(aria-hidden='true')
+                        i(style={width: (100 * group.memberCount / largest) + '%'})
+                  else
+                    | —
+              td
+                if group[field] == null
+                  | —
+                else if metric === 'avg_sec_status'
+                  = fmt(group[field], 1)
+                else
+                  +change(group[field])
+    else
+      small No rankings available yet.

@@ -94,6 +94,9 @@ const migrations = [
     ['seniority_rank.sql', [
         hasColumns('ew_profile_members', 'seniority_rank'),
         async () => false
+    ]],
+    ['corporation_creator.sql', [
+        hasColumns('ew_corporations', 'creator_id')
     ]]
 ];
 

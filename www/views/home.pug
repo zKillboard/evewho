@@ -1,22 +1,12 @@
-extends layout
-include delta.pug
+extends rankings
 
-block content
-    div.row
-        div.col-sm
-          +delta('Largest Corporations', big_corporations, 'corporation')
-        div.col-sm
-          +delta('Largest Alliances', big_alliances, 'alliance')
-    div.row
-        div.col-sm
-          +delta('Growing Corporations', growing_corporations, 'corporation')
-        div.col-sm
-          +delta('Growing Alliances', growing_alliances, 'alliance')
-    div.row
-        div.col-sm
-          +delta('Shrinking Corporations', shrinking_corporations, 'corporation')
-        div.col-sm
-          +delta('Shrinking Alliances', shrinking_alliances, 'alliance')
-    div.row
-        div.col
-            p All corporations on this page are not associated with an alliance.
+block rankings
+  +leaders('corporation', 'Largest Corporations', big_corporations)
+  +leaders('alliance', 'Largest Alliances', big_alliances)
+  +leaders('corporation', 'Growing Corporations', growing(growing_corporations))
+  +leaders('alliance', 'Growing Alliances', growing(growing_alliances))
+  +leaders('corporation', 'Shrinking Corporations', shrinking(shrinking_corporations))
+  +leaders('alliance', 'Shrinking Alliances', shrinking(shrinking_alliances))
+
+block key
+  small.d-block.mb-3 All corporations on this page are not associated with an alliance.

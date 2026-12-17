@@ -1,40 +1,20 @@
-extends layout
-include delta.pug
-include sec_status.pug
+extends rankings
 
-block content
-    div.row
-        div.col-sm
-          +delta('Top Member Count 1', top_member_count1, 'corporation')
-        div.col-sm
-          +delta('Top Member Count 2', top_member_count2, 'corporation')
-    div.row
-        div.col-sm
-            +delta('Highest Activity 1', highest_activity1, 'corporation')
-        div.col-sm
-            +delta('Highest Activity 2', highest_activity2, 'corporation')
-    div.row
-        div.col-sm
-            +sec_status('Pirate Corporations 1', pirate_corporations1, 'corporation')
-        div.col-sm
-            +sec_status('Pirate Corporations 2', pirate_corporations2, 'corporation')
-    div.row
-        div.col-sm
-            +sec_status('Carebear Corporations 1', carebear_corporations1, 'corporation')
-        div.col-sm
-            +sec_status('Carebear Corporations 2', carebear_corporations2, 'corporation')
-    div.row
-        div.col-sm
-            +delta('Growing Corporations 1', growing_corporations1, 'corporation')
-        div.col-sm
-            +delta('Growing Corporations 2', growing_corporations2, 'corporation')
-    div.row
-        div.col-sm
-            +delta('Shrinking Corporations 1', shrinking_corporations1, 'corporation')
-        div.col-sm
-            +delta('Shrinking Corporations 2', shrinking_corporations2, 'corporation')
-    div.row
-        div.col
-            p 1 indicates without an alliance.
-            p 2 indicates with an alliance.
-        
+block key
+  small.d-block.mb-3
+    span.mr-3 [1] No alliance
+    | [2] In an alliance
+
+block rankings
+  +leaders('corporation', 'Top Member Count [1]', top_member_count1)
+  +leaders('corporation', 'Top Member Count [2]', top_member_count2)
+  +leaders('corporation', 'Highest Activity [1]', highest_activity1)
+  +leaders('corporation', 'Highest Activity [2]', highest_activity2)
+  +leaders('corporation', 'Growing Corporations [1]', growing(growing_corporations1))
+  +leaders('corporation', 'Growing Corporations [2]', growing(growing_corporations2))
+  +leaders('corporation', 'Shrinking Corporations [1]', shrinking(shrinking_corporations1))
+  +leaders('corporation', 'Shrinking Corporations [2]', shrinking(shrinking_corporations2))
+  +leaders('corporation', 'Pirate Corporations [1]', pirate_corporations1, 'avg_sec_status')
+  +leaders('corporation', 'Pirate Corporations [2]', pirate_corporations2, 'avg_sec_status')
+  +leaders('corporation', 'Carebear Corporations [1]', carebear_corporations1, 'avg_sec_status')
+  +leaders('corporation', 'Carebear Corporations [2]', carebear_corporations2, 'avg_sec_status')

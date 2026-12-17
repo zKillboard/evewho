@@ -4,9 +4,7 @@ block styles
   link(rel='stylesheet' href='/css/stats.css?v=' + server_started)
   script(defer src='/js/stats.js?v=' + server_started)
 
-mixin change(n)
-  if n != null
-    span.delta(class=n > 0 ? 'up' : n < 0 ? 'down' : '')= (n > 0 ? '+' : '') + fmt(n)
+include leaders.pug
 
 mixin metric(label, value, digits = 0)
   .stat-line
@@ -50,37 +48,6 @@ mixin total(label, value, series, subtitle)
       small= series.points[0].date
       if series.points.length > 1
         small= series.points[series.points.length-1].date
-
-mixin leaders(type, label, groups, link)
-  section
-    .stat-line
-      h2.mb-0= label
-      a(href=link) View all
-    if groups.length
-      table.table.table-sm.table-striped
-        thead
-          tr
-            th Name
-            th Members
-            th 7d change
-        tbody
-          each group in groups
-            tr
-              td
-                a.d-flex.align-items-center(href='/' + type + '/' + group.id)
-                  img(src='https://images.evetech.net/' + type + 's/' + group.id + '/logo?size=64' width=32 height=32 alt='')
-                  = group.name || group.id
-              td
-                = fmt(group.memberCount)
-                .relative-size(aria-hidden='true')
-                  i(style={width: (100 / groups[0].memberCount * group.memberCount) + '%'})
-              td
-                if group.weeklyChange != null
-                  +change(group.weeklyChange)
-                else
-                  | —
-    else
-      small No rankings available yet.
 
 block content
   - const fmt = (n, digits = 0) => Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
@@ -129,8 +96,8 @@ block content
         |  Active player corporations gained at least one new member in the last 90 days#{historyMark}. Populated alliances have at least one member corporation.
       +historyNotice()
       .stats-grid.ranks
-        +leaders('corporation', 'Largest player corporations', corporations, '/corp/')
-        +leaders('alliance', 'Largest alliances', alliances, '/alli/')
+        +leaders('corporation', 'Largest player corporations', corporations, 'weeklyChange', '/corp/')
+        +leaders('alliance', 'Largest alliances', alliances, 'weeklyChange', '/alli/')
       section.imports.mt-3
         h2.mb-0 Character history
         .stats-grid

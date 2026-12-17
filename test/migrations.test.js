@@ -44,7 +44,7 @@ test('cron upgrades a disposable MySQL database before starting jobs', {skip: !s
         CREATE TABLE ew_security_history (wrong INT);
         ALTER TABLE ew_history DROP INDEX corp_history_end, DROP INDEX corp_history_member;
         ALTER TABLE ew_corporation_alliance_history DROP INDEX alliance_history_start, DROP INDEX alliance_history_end;
-        ALTER TABLE ew_corporations DROP INDEX ceoID, DROP COLUMN date_founded;
+        ALTER TABLE ew_corporations DROP INDEX ceoID, DROP COLUMN date_founded, DROP COLUMN creator_id;
         ALTER TABLE ew_alliances DROP COLUMN date_founded, MODIFY avg_sec_status DECIMAL(2,1);
         ALTER TABLE ew_corporations MODIFY avg_sec_status DECIMAL(2,1) NOT NULL DEFAULT 0;
         ALTER TABLE ew_characters DROP COLUMN recycled_at;
@@ -63,7 +63,8 @@ test('cron upgrades a disposable MySQL database before starting jobs', {skip: !s
     const [counts] = await db.query('SELECT member_count FROM ew_member_counts WHERE entity_id = 3000000 ORDER BY snapshot_date');
     assert.deepEqual(counts.map(row => row.member_count), [11, 12]);
     const [history] = await db.query('SELECT filename FROM ew_migrations');
-    assert.equal(history.length, 8);
+    assert.equal(history.length, 9);
+    await db.query('SELECT creator_id FROM ew_corporations LIMIT 0');
     await db.query('SELECT seniority_rank FROM ew_profile_members LIMIT 0');
     await db.query('SELECT recycled_at FROM ew_characters LIMIT 0');
     await db.query('UPDATE ew_corporations SET avg_sec_status = -10.0');

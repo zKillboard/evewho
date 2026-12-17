@@ -5,22 +5,17 @@ div.container
     a.navbar-brand(href='/' aria-label='EveWho beta')
       | EveWho
       sup.ml-1(title='Beta') β
+    - const pages = {Home: '/', Alliances: '/alli/', Corporations: '/corp/', Characters: '/char/', Stats: '/stats/'}
+    - const current = details ? null : title
+    if pages[current]
+      span.d-lg-none.current-page= current
     button.navbar-toggler(type='button', data-toggle='collapse', data-target='#navbarSupportedContent', aria-controls='navbarSupportedContent', aria-expanded='false', aria-label='Toggle navigation')
       span.navbar-toggler-icon
     div#navbarSupportedContent.collapse.navbar-collapse
       ul.navbar-nav.mr-auto
-        li.nav-item
-          a.nav-link(href='/')
-            | Home 
-        li.nav-item
-          a.nav-link(href='/corp/')
-            | Corporations
-        li.nav-item
-          a.nav-link(href='/alli/')
-            | Alliances
-        li.nav-item
-          a.nav-link(href='/stats/')
-            | Stats
+        each href, label in pages
+          li.nav-item(class=current === label ? 'active' : '')
+            a.nav-link(href=href aria-current=current === label ? 'page' : null)= label
         li.nav-item
           a.nav-link(href='https://github.com/zKillboard/evewho', target='_new')
             | Github

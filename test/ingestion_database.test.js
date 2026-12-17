@@ -53,13 +53,15 @@ test('ESI counts and weekly changes survive recalculation with a partial roster'
     await mysql.query(`insert into ew_corporations (corporation_id, name, memberCount, mc_7, diff)
         values (3000000, 'Example', 300, 450, -150)`);
     const app = {mysql, redis: {set: async () => 'OK'}, util: {isDowntime: () => false}};
-    const corp = {name: 'Example', ticker: 'EX', member_count: 500};
+    const corp = {name: 'Example', ticker: 'EX', member_count: 500, creator_id: 42};
     t.mock.method(globalThis, 'fetch', async url => url.endsWith('/alliancehistory')
         ? new Response(null, {status: 502}) : Response.json(corp));
     const read = () => mysql.query('select memberCount, diff from ew_corporations where corporation_id = 3000000');
     for (const [count, expected] of [[500, 500], [undefined, 500], [0, 0]]) {
         corp.member_count = count;
         await require('../cron/update_corporations').exec(app);
+        assert.equal((await mysql.queryRow('select creator_id from ew_corporations where corporation_id = 3000000')).creator_id, 42);
+        delete corp.creator_id;
         assert.deepEqual(await read(), [{memberCount: expected, diff: expected - 450}]);
         await mysql.query('update ew_corporations set recalc = 1');
         await require('../cron/recalculate_corporations').exec(app);
@@ -654,4 +656,82 @@ test('a pilot swap refreshes both security averages and missed daily runs catch 
     await daily.exec(app);
     await recalc.exec(app);
     assert.equal(await mysql.queryField('active', 'select active from ew_corporations where corporation_id = 3000000'), 0);
+});
+
+test('character rankings require a move in the last year and include earlier employment', {skip: !server}, async t => {
+    const mysql = await database(t);
+    await mysql.query(`
+        insert into ew_characters (character_id, corporation_id, alliance_id, name, birthday) values
+            (42, 3000000, 0, 'Pilot', current_date - interval 500 day),
+            (43, 3000001, 0, 'Old move', current_date - interval 900 day),
+            (44, 3000001, 0, 'First job', current_date - interval 800 day),
+            (45, 3000001, 0, 'Same corporation', current_date - interval 700 day),
+            (46, 1000002, 0, 'NPC member', current_date - interval 1000 day);
+        insert into ew_corporations (corporation_id, name, ceoID, memberCount, diff, date_founded) values
+            (3000000, 'Example', 42, 200, 0, current_date - interval 1500 day),
+            (3000001, 'Other', 42, 500, 0, current_date - interval 2000 day),
+            (1000002, 'NPC', 44, 600, 0, null);
+        insert into ew_corporations (corporation_id, name, creator_id, ceoID, diff, date_founded) values
+            (3000002, 'First', 42, 43, 0, current_date - interval 300 day),
+            (3000003, 'Second', 42, 0, 0, current_date),
+            (3000004, 'Earlier', 42, 0, 0, current_date - interval 400 day),
+            (3000005, 'No recent move', 43, 42, 0, current_date),
+            (1000003, 'NPC corp', 42, 0, 0, current_date);
+        insert into ew_corporation_alliance_history (corporation_id, record_id, alliance_id, start_date, end_date) values
+            (3000001, 1, 7, current_date - interval 280 day, current_date - interval 210 day),
+            (3000001, 2, 8, current_date - interval 210 day, current_date - interval 160 day),
+            (3000000, 3, 8, current_date - interval 160 day, current_date - interval 70 day),
+            (3000000, 4, 7, current_date - interval 62 day, null);
+        insert into ew_history (record_id, character_id, corporation_id, start_date, end_date) values
+            (1, 42, 3000000, current_date - interval 160 day, current_date - interval 90 day),
+            (2, 42, 3000000, current_date - interval 85 day, current_date - interval 70 day),
+            (3, 42, 3000000, current_date - interval 62 day, null),
+            (4, 42, 1000002, current_date - interval 70 day, current_date - interval 62 day),
+            (5, 43, 1000002, current_date - interval 500 day, current_date - interval 400 day),
+            (6, 43, 3000001, current_date - interval 400 day, null),
+            (7, 44, 3000001, current_date - interval 3 day, null),
+            (8, 45, 3000001, current_date - interval 80 day, current_date - interval 3 day),
+            (9, 45, 3000001, current_date - interval 3 day, null),
+            (10, 42, 3000001, current_date - interval 450 day, current_date - interval 300 day),
+            (11, 42, 3000001, current_date - interval 250 day, current_date - interval 160 day),
+            (12, 46, 1000003, current_date - interval 500 day, current_date - interval 20 day),
+            (13, 46, 1000002, current_date - interval 20 day, null)`);
+    const cache = new Map();
+    await require('../cron/character_career_rankings').exec({mysql, redis: cache});
+    const rankings = JSON.parse(cache.get('char:career_rankings'));
+    // Alliance 8 continues through a corp transfer, then starts a new stay after a gap.
+    for (const [key, score] of Object.entries({allianceChanges: 3, internalMoves: 1, corpReturns: 2, ceos: 200, founders: 2, joins: 2, returns: 2})) {
+        assert.deepEqual(rankings[key].map(row => [row.name, Number(row.score)]), [['Pilot', score]]);
+    }
+    assert.equal(Object.keys(rankings).length, 7);
+    for (const rows of Object.values(rankings)) {
+        assert.ok(rows.every(row => row.corp_id === 3000000 && row.corp_name === 'Example'));
+    }
+});
+
+test('corporation hoppers rank median stays shortest first and merge adjacent records', {skip: !server}, async t => {
+    const mysql = await database(t);
+    await mysql.query(`
+        insert into ew_corporations (corporation_id, name, diff) values (3000000, 'A', 0), (3000001, 'B', 0);
+        insert into ew_characters (character_id, corporation_id, alliance_id, name) values
+            (19, 3000000, 0, 'Short'), (20, 3000001, 0, 'Even'), (21, 3000000, 0, 'Odd')`);
+    const history = [];
+    for (const id of [19, 20, 21]) {
+        let start = Date.now() - 30 * 86400000;
+        for (let i = 1; i <= id; i++) {
+            const end = start + i * 60000;
+            const corp = 3000000 + (i - 1) % 2;
+            if (i === 1) {
+                history.push([history.length + 1, id, corp, new Date(start), new Date(start + 30000)]);
+                start += 30000;
+            }
+            history.push([history.length + 1, id, corp, new Date(start), i === id ? null : new Date(end)]);
+            start = end;
+        }
+    }
+    await mysql.query('insert into ew_history (record_id, character_id, corporation_id, start_date, end_date) values ?', [history]);
+    const cache = new Map();
+    await require('../cron/character_career_rankings').exec({mysql, redis: cache});
+    const {hoppers} = JSON.parse(cache.get('char:career_rankings'));
+    assert.deepEqual(hoppers.map(row => [row.id, Number(row.score)]), [[20, 630], [21, 660]]);
 });

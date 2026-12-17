@@ -200,6 +200,7 @@ CREATE TABLE `ew_corporations` (
   `modulus` int DEFAULT NULL,
   `ticker` varchar(6) CHARACTER SET latin1 DEFAULT NULL,
   `ceoID` int NOT NULL DEFAULT '0',
+  `creator_id` int DEFAULT NULL,
   `description` varchar(8192) CHARACTER SET latin1 DEFAULT NULL,
   `url` varchar(256) CHARACTER SET latin1 DEFAULT NULL,
   `taxRate` int NOT NULL DEFAULT '0',
