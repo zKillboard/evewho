@@ -37,7 +37,7 @@ async function getData(req, res) {
 
 	return {
 		json: { 'suggestions': result },
-		ttl: 86400
+		ttl: 3600
 	};
 }
 

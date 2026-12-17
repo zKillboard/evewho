@@ -9,8 +9,8 @@ async function getData(req, res) {
 	const app = req.app.app;
 
 	let offset = 250 * (req.params.page - 1);
-	if (offset < 0 || offset > 10000) return { package: { characters: [], entity_type: 'character' }, ttl: 86400 };
-	if (req.params.id < PLAYER_CORP_MIN_ID) return { package: { characters: [], entity_type: 'character' }, ttl: 86400 }; // Ignore NPC corps
+	if (offset < 0 || offset > 10000) return { package: { characters: [], entity_type: 'character' }, ttl: 3600 };
+	if (req.params.id < PLAYER_CORP_MIN_ID) return { package: { characters: [], entity_type: 'character' }, ttl: 3600 }; // Ignore NPC corps
 
 	const query = `select c.character_id id, c.name, date_format(m.joined, '%Y/%m/%d %H:%i') start_date
 		from ew_characters c
@@ -23,6 +23,6 @@ async function getData(req, res) {
 	return {
 		package: { characters: result, entity_type: 'character' },
 		view: 'history_rows.pug',
-		ttl: 86400  // 1 day
+		ttl: 3600  // 1 hour
 	};
 }

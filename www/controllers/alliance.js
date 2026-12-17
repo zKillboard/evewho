@@ -44,6 +44,6 @@ async function getData(req, res) {
 	return {
 		package: o,
 		view: 'alliance.pug',
-		ttl: 86400  // 1 day
+		ttl: 3600  // 1 hour
 	};
 }

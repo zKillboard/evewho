@@ -17,7 +17,7 @@ async function getData(req, res) {
 	if (req.params.type == 'corpdeparted') return getCorpDeparted(req, res);
 	if (req.params.type == 'corpjoined') return getCorpJoined(req, res);
 
-	return { json: {}, ttl: 86400 }; // 1 day
+	return { json: {}, ttl: 3600 }; // 1 hour
 }
 
 async function getChar(req, res) {
@@ -28,7 +28,7 @@ async function getChar(req, res) {
 
 	let history = await app.mysql.query('select record_id, corporation_id, date_format(start_date, "%Y/%m/%d %H:%i") start_date, date_format(end_date, "%Y/%m/%d %H:%i") end_date from ew_history where character_id = ?', req.params.id);
 
-	return { json: { info: info, history: history }, ttl: 86400 };
+	return { json: { info: info, history: history }, ttl: 3600 };
 }
 
 async function getCorp(req, res) {
@@ -46,7 +46,7 @@ async function getCorp(req, res) {
 		characters = await app.mysql.query('select character_id, name from ew_characters where corporation_id = ? order by name limit ? offset ?', [req.params.id, pagination.limit, pagination.offset]);
 	}
 
-	return { json: { info: info, characters: characters, pagination: formatPagination(pagination) }, ttl: 86400 };
+	return { json: { info: info, characters: characters, pagination: formatPagination(pagination) }, ttl: 3600 };
 }
 
 async function getAlli(req, res) {
@@ -64,7 +64,7 @@ async function getAlli(req, res) {
 		characters = await app.mysql.query('select character_id, name from ew_characters where alliance_id = ? order by name limit ? offset ?', [req.params.id, pagination.limit, pagination.offset]);
 	}
 
-	return { json: { info: info, characters: characters, pagination: formatPagination(pagination) }, ttl: 86400 };
+	return { json: { info: info, characters: characters, pagination: formatPagination(pagination) }, ttl: 3600 };
 }
 
 async function getCorpDeparted(req, res) {
@@ -85,7 +85,7 @@ async function getCorpDeparted(req, res) {
 		result = await app.mysql.query(query, [req.params.id, pagination.limit, pagination.offset])
 	}
 
-	return { json: { characters: result, pagination: formatPagination(pagination) }, ttl: 86400 };
+	return { json: { characters: result, pagination: formatPagination(pagination) }, ttl: 3600 };
 }
 
 async function getCorpJoined(req, res) {
@@ -106,7 +106,7 @@ async function getCorpJoined(req, res) {
 		result = await app.mysql.query(query, [req.params.id, pagination.limit, pagination.offset])
 	}
 
-	return { json: { characters: result, pagination: formatPagination(pagination) }, ttl: 86400 };
+	return { json: { characters: result, pagination: formatPagination(pagination) }, ttl: 3600 };
 }
 
 function getPagination(req) {

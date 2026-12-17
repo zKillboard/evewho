@@ -7,7 +7,7 @@ async function getData(req, res) {
 	const app = req.app.app;
 
 	let offset = 250 * (req.params.page - 1);
-	if (offset < 0 || offset > 10000) return { package: { characters: [], entity_type: 'corporation' }, ttl: 86400 };
+	if (offset < 0 || offset > 10000) return { package: { characters: [], entity_type: 'corporation' }, ttl: 3600 };
 
 	const query = `select c.corporation_id id, c.name, date_format(m.joined, '%Y/%m/%d %H:%i') start_date
 		from ew_corporations c
@@ -20,6 +20,6 @@ async function getData(req, res) {
 	return {
 		package: { characters: result, entity_type: 'corporation' },
 		view: 'history_rows.pug',
-		ttl: 86400  // 1 day
+		ttl: 3600  // 1 hour
 	};
 }

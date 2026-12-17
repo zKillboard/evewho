@@ -7,8 +7,8 @@ async function getData(req, res) {
 	const app = req.app.app;
 
 	let offset = 250 * (req.params.page - 1);
-	if (offset < 0 || offset > 10000) return { package: { characters: [], entity_type: 'character' }, ttl: 86400 };
-	if (req.params.id < 1999999) return { package: { characters: [], entity_type: 'character' }, ttl: 86400 }; // Ignore NPC corps
+	if (offset < 0 || offset > 10000) return { package: { characters: [], entity_type: 'character' }, ttl: 3600 };
+	if (req.params.id < 1999999) return { package: { characters: [], entity_type: 'character' }, ttl: 3600 }; // Ignore NPC corps
 
 	// Keep recorded departures in index order and merge only enough rows for this page.
 	const limit = offset + 250;
@@ -34,6 +34,6 @@ async function getData(req, res) {
 	return {
 		package: { characters: result, entity_type: 'character' },
 		view: 'history_rows.pug',
-		ttl: 86400  // 1 day
+		ttl: 3600  // 1 hour
 	};
 }

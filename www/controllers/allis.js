@@ -19,6 +19,6 @@ async function getData(req, res) {
 	return {
 		package: o,
 		view: 'allis.pug',
-		ttl: 86400
+		ttl: 3600
 	};
 }
