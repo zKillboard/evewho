@@ -69,11 +69,6 @@ mixin profile(type)
               img(src='/img/dotlan.png' width=16 height=16 alt='')
               | DOTLAN
               +externalIcon()
-      if roster
-        nav.org-links.d-flex.flex-wrap(aria-label='Profile sections')
-          a(href='#membership') Membership
-          a(href='#combat') zKillboard activity
-          a(href='#roster') Roster
       dl
         if pilot
           +pilotFacts(d, stats || {})
