@@ -11,8 +11,8 @@ async function getData(req) {
 	const rows = await mysql.query(`
 		select date_format(snapshot_date, '%Y-%m-%d') date,
 			json_extract(summary, '$.character_count') character_count,
-			json_extract(summary, '$.corporation_count') corporation_count,
-			json_extract(summary, '$.alliance_count') alliance_count,
+			json_extract(summary, '$.recruiting_corporation_count') recruiting_corporation_count,
+			json_extract(summary, '$.populated_alliance_count') populated_alliance_count,
 			if(snapshot_date = (select max(snapshot_date) from ew_site_stats), summary, null) latest
 		from ew_site_stats
 		where snapshot_date >= utc_date() - interval 89 day
@@ -21,9 +21,9 @@ async function getData(req) {
 	if (rows.length) {
 		const {latest} = rows[rows.length - 1];
 		Object.assign(stats, typeof latest === 'string' ? JSON.parse(latest) : latest);
-		for (const type of ['character', 'corporation', 'alliance']) {
-			stats.trends[type] = trend(rows, type + '_count');
-		}
+		stats.trends.character = trend(rows, 'character_count');
+		stats.trends.corporation = trend(rows.filter(row => row.recruiting_corporation_count != null), 'recruiting_corporation_count');
+		stats.trends.alliance = trend(rows, 'populated_alliance_count');
 	}
 	return {view: 'stats.pug', package: stats, ttl: rows.length ? 3600 : 60};
 }

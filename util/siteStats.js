@@ -1,7 +1,11 @@
 const day = 86400000;
 
 function trend(rows, key) {
-	if (rows.length < 2) return null;
+	if (!rows.length) return null;
+	if (rows.length === 1) {
+		const point = {date: rows[0].date, x: 50, y: 50, value: Number(rows[0][key])};
+		return {points: [point], segments: [], change: null};
+	}
 	const values = rows.map(row => Number(row[key]));
 	const low = Math.min(...values);
 	const high = Math.max(...values);

@@ -28,8 +28,11 @@ mixin comparison(label, first, second, a, b)
     +metric(first, a)
     +metric(second, b)
 
-mixin total(label, value, series)
-  h2.mb-0= label
+mixin total(label, value, series, subtitle)
+  h2.mb-0
+    = label
+    if subtitle
+      small.ml-1= subtitle
   .stat-total
     = fmt(value)
     if series
@@ -43,9 +46,10 @@ mixin total(label, value, series)
         i(style={left:p.x+'%',top:p.y+'%'})
       input(type='range' min=0 max=series.points.length-1 value=series.points.length-1 aria-label=label + ' by date')
       output
-    .stat-line.datespan
+    .stat-line.datespan(class=series.points.length === 1 ? 'justify-content-center' : '')
       small= series.points[0].date
-      small= series.points[series.points.length-1].date
+      if series.points.length > 1
+        small= series.points[series.points.length-1].date
 
 mixin leaders(type, label, groups, link)
   section
@@ -97,8 +101,14 @@ block content
           +metric('In faction corporations', characters_in_faction_corporations_count)
           +metric('In faction alliances', characters_in_faction_alliances_count)
         section
-          +total('Corporations', corporation_count, trends.corporation)
-          +comparison('Player corporations', 'Active', 'Inactive', active_corporation_count, inactive_corporation_count)
+          - const subtitle = '(recruited in last 90 days)'
+          if recruiting_corporation_count != null
+            +total('Corporations', recruiting_corporation_count, trends.corporation, subtitle)
+            +comparison('Player corporations', 'Active', 'Inactive', recruiting_corporation_count, player_corporation_count - recruiting_corporation_count)
+          else
+            h2 Corporations
+              small.ml-1= subtitle
+            small Available after the next stats refresh.
           +comparison('Alliance membership', 'Allied', 'Independent', allied_corporation_count, independent_corporation_count)
           +metric('Player corporations', player_corporation_count)
           +metric('NPC corporations', npc_corporation_count)
@@ -107,16 +117,16 @@ block content
           +metric('Faction warfare', faction_corporation_count)
           +metric('Average player corp size', avg_player_corporation_members, 1)
         section
-          +total('Alliances', alliance_count, trends.alliance)
-          +comparison('Member corporations', 'Populated', 'Empty', populated_alliance_count, empty_alliance_count)
+          +total('Alliances', populated_alliance_count, trends.alliance, 'Populated')
+          +comparison('Member corporations', 'Populated', 'Closed', populated_alliance_count, empty_alliance_count)
           +comparison('Faction warfare', 'Enlisted', 'Other', faction_alliance_count, alliance_count - faction_alliance_count)
           +metric('Characters in alliances', characters_in_alliances_count)
           +metric('Average populated alliance size', avg_alliance_members, 1)
           +metric('Average activity score', alliance_activity_score, 2)
       p.stats-note
-        if trends.character
+        if trends.character && trends.character.change != null
           | Changes beside totals cover the dates shown.
-        |  Activity scores reflect recruitment over the last 90 days#{historyMark}.
+        |  Active player corporations gained at least one new member in the last 90 days#{historyMark}. Populated alliances have at least one member corporation.
       +historyNotice()
       .stats-grid.ranks
         +leaders('corporation', 'Largest player corporations', corporations, '/corp/')

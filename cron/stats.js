@@ -24,14 +24,15 @@ async function f(app) {
     const stats = await app.mysql.queryRow(`
         select
             (select count(*) from ew_alliances) alliance_count,
-            (select count(*) from ew_corporations) corporation_count,
             (select count(*) from ew_characters) character_count,
             (select count(*) from ew_corporations where is_npc_corp = 0) player_corporation_count,
             (select count(*) from ew_corporations where is_npc_corp = 1) npc_corporation_count,
             (select count(*) from ew_corporations where is_npc_corp = 0 and alliance_id != 0) allied_corporation_count,
             (select count(*) from ew_corporations where is_npc_corp = 0 and alliance_id = 0) independent_corporation_count,
-            (select count(*) from ew_corporations where is_npc_corp = 0 and active != 0) active_corporation_count,
-            (select count(*) from ew_corporations where is_npc_corp = 0 and active = 0) inactive_corporation_count,
+            (select count(*) from ew_corporations join (
+                select distinct corporation_id from ew_history
+                where start_date between current_date - interval 89 day and now()
+            ) recruits using (corporation_id) where ${playerFilter}) recruiting_corporation_count,
             (select count(*) from ew_corporations where is_npc_corp = 0 and memberCount > 0) non_empty_corporation_count,
             (select count(*) from ew_corporations where is_npc_corp = 0 and memberCount = 0) empty_corporation_count,
             (select count(*) from ew_alliances where corp_count > 0) populated_alliance_count,
