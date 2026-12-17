@@ -11,14 +11,14 @@
   font-variant-numeric:tabular-nums;
 }
 .directory aside,.directory section {min-width:0}
-.profile .identity {gap:14px;margin-bottom:16px}
+.profile .identity {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin-bottom:16px}
 .profile .avatar {width:112px;height:112px;object-fit:contain}
 .profile .identity-copy {min-width:0;overflow-wrap:anywhere}
 .profile h1 {font-size:23px;margin:0}
 .profile .affiliations a {display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px}
 .profile .affiliations img {width:24px;height:24px}
-.profile .destinations {gap:5px 12px;font-size:14px}
-.profile .destinations a {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.profile .destinations {grid-column:2;gap:5px 10px;font-size:14px}
+.profile .destinations a {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .profile .fact,.profile .panel-top,.profile .ends {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .profile .fact,.profile .past {padding:7px 9px;border-bottom:1px solid var(--edge);font-size:14px}
 .profile .fact:nth-child(odd),.profile .past:nth-of-type(odd) {background:#111}
@@ -113,6 +113,11 @@
 .profile .chart-key span:before {content:'';display:inline-block;width:10px;height:10px;margin-right:5px;background:var(--gold)}
 .profile .chart-key span+span:before,.profile .pair b,.profile .distribution i:last-child {background:#6aa5c9}
 .profile .paired {height:70px;border-bottom:1px solid #444;gap:2px}
+.profile .year-changes {position:relative;margin:14px 0 0 3ch}
+.profile .change-axis {position:absolute;inset:0 0 auto;height:100px;border-left:1px solid #555}
+.profile .change-axis small {position:absolute;width:100%;display:flex;justify-content:flex-end;align-items:center;gap:6px;transform:translateY(50%)}
+.profile .change-axis small:after {content:'';flex:none;width:100%;border-bottom:1px solid #292929}
+.profile .year-changes .paired {position:relative;height:100px}
 .profile .pair {flex:1;align-items:end;justify-content:center;gap:1px}
 .profile .pair i,.profile .pair b {width:45%;max-width:22px;min-width:0}
 .profile .pair i,.profile .distribution i,.profile .comparison i {background:#d99a40}
@@ -124,6 +129,8 @@
 .profile .security-plot {position:relative;margin:18px 5px 10px;height:60px;background:linear-gradient(transparent 49%,#333 50%,transparent 51%)}
 .profile .security-plot i {position:absolute;width:7px;height:7px;background:var(--gold);border-radius:50%;transform:translate(-50%,50%)}
 .profile .reports .paired {display:grid;grid-template-columns:repeat(90,minmax(0,1fr))}
+.profile aside .reports .charts {grid-template-columns:100%;gap:12px}
+.profile aside .reports .paired,.profile aside .reports .pair {gap:0}
 .profile .reports .pair i,.profile .reports .chart-key span:first-child:before {background:var(--green)}
 .profile .reports .pair b,.profile .reports .chart-key span+span:before {background:var(--red)}
 .profile .reports small {display:block;margin-top:6px}

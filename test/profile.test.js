@@ -51,6 +51,16 @@ test('career totals repeat memberships and counts each alliance once', () => {
 	assert.deepEqual(result.longestAlliances, [{id: 5, name: 'Alliance', days: 9}]);
 });
 
+test('corporation seniority shows exact counts even when the percentage rounds to 100', () => {
+	const character = pug.renderFile('www/views/character.pug', {
+		details: {character_id: 42}, history: [], career: career([]),
+		stats: {seniority: {position: 2, total: 10000, percent: 100}}
+	});
+	assert.match(character, /Rank 2 of 10,000/);
+	assert.match(character, /1 above · 9,998 below/);
+	assert.match(character, /Senior to 100%/);
+});
+
 test('empty histories and NPC profiles render without a roster request', () => {
 	const character = pug.renderFile('www/views/character.pug', {
 		details: {character_id: 42}, history: [], career: career([])

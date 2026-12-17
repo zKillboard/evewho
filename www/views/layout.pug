@@ -1,3 +1,4 @@
+- const count = (n, label, plural = label + 's') => Number(n).toLocaleString('en-US') + ' ' + (Number(n) === 1 ? label : plural)
 - const historyMark = Date.now() < Date.parse('2027-03-19') ? '*' : ''
 
 mixin historyNotice()
@@ -23,7 +24,6 @@ html
         const pilot = type === 'character'
         const kind = pilot ? 'Pilot' : type === 'corporation' ? 'Corporation' : 'Alliance'
         const facts = []
-        const count = (n, label, plural = label + 's') => Number(n).toLocaleString('en-US') + ' ' + (Number(n) === 1 ? label : plural)
         previewTitle = title + (d.ticker ? ' [' + d.ticker + ']' : '') + ' · ' + kind
         previewImage = 'https://images.evetech.net/' + type + 's/' + d[type + '_id'] + (pilot ? '/portrait' : '/logo') + '?size=256'
         imageAlt = title + (pilot ? ' portrait' : ' logo')

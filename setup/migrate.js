@@ -90,6 +90,10 @@ const migrations = [
         securityWidened('ew_corporations'),
         securityWidened('ew_alliances'),
         hasColumns('ew_characters', 'recycled_at')
+    ]],
+    ['seniority_rank.sql', [
+        hasColumns('ew_profile_members', 'seniority_rank'),
+        async () => false
     ]]
 ];
 

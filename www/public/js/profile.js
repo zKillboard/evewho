@@ -55,7 +55,7 @@
             // Break the line instead of interpolating across missed snapshots.
             if (values[i - 1] == null) segments.push([]);
             segments[segments.length - 1].push([x, height]);
-            const dot = point(trend, x, ago(age) + ' · ' + fmt(value) + ' members');
+            const dot = point(trend, x, ago(age) + ' · ' + fmt(value) + (value === 1 ? ' member' : ' members'));
             dot.style.setProperty('--level', height + '%');
         });
         const lines = segments.map(segment => {

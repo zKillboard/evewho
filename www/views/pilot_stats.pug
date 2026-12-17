@@ -18,18 +18,15 @@ mixin pilotFacts(d, s)
     +fact('Corporation changes', s.corpChanges)
     +fact('Alliance changes', s.allianceChanges)
     +fact('Corps rejoined', s.rejoined)
-    +fact('Corp changes in 365 days', s.recent)
-    if s.player != null
-      +fact('Time in NPC corps', s.npc + '%')
-      +fact('Time in player corps', s.player + '%')
-      +fact('Time in an alliance', s.allied + '%')
+    if s.recent > 0
+      +fact('Corp changes in 365 days', s.recent)
 
 mixin track(label, type, periods)
   .track
     small= label
     .intervals
       each p in periods
-        a(href='/' + type + '/' + p.id style={left:p.left+'%',width:p.width+'%'} title=(p.name || p.id) + ' · ' + p.range + ' · ' + p.days + ' days' aria-label=(p.name || p.id) + ' ' + p.range)
+        a(href='/' + type + '/' + p.id style={left:p.left+'%',width:p.width+'%'} title=(p.name || p.id) + ' · ' + p.range + ' · ' + count(p.days, 'day') aria-label=(p.name || p.id) + ' ' + p.range)
 
 mixin timeline(s)
   section.career-timeline
@@ -40,9 +37,10 @@ mixin timeline(s)
     +track('Alliance', 'alliance', s.alliances)
 
 mixin pairedBars(rows, left, right, peak, start, end)
+  - const singular = {kills: 'kill', losses: 'loss', corps: 'corp', alliances: 'alliance'}
   .paired
     each row in rows
-      - const label = (row.year || row.date) + ' · ' + row[left] + ' ' + left + ', ' + row[right] + ' ' + right
+      - const label = (row.year || row.date) + ' · ' + count(row[left], singular[left], left) + ', ' + count(row[right], singular[right], right)
       .pair(style=row.column ? {'grid-column': row.column} : null title=label aria-label=label tabindex=0)
         i(style={height:(100 / peak) * row[left] + '%'})
         b(style={height:(100 / peak) * row[right] + '%'})
@@ -58,7 +56,13 @@ mixin careerCharts(s)
       .chart-key
         span Corporations
         span Alliances
-      +pairedBars(s.years, 'corps', 'alliances', s.peak)
+      - const step = Math.ceil(s.peak / 4)
+      - const top = Math.ceil(s.peak / step) * step
+      .year-changes
+        .change-axis
+          - for (let tick = 0; tick <= top; tick += step)
+            small(style={bottom:100 * tick / top + '%'})= tick
+        +pairedBars(s.years, 'corps', 'alliances', top)
     div
       h2 Membership distribution
       if s.player != null
@@ -73,10 +77,14 @@ mixin careerCharts(s)
       else
         small No recorded time yet.
 
-mixin seniority(percent)
+mixin seniority({percent, position, total})
   section.pilot-block
     h2 Corporation seniority
-    p= 'Senior to ' + percent + '% of other current members with known join dates.'
+    if position != null
+      p.mb-1
+        strong Rank #{position.toLocaleString('en-US')} of #{total.toLocaleString('en-US')}
+        |  · #{(position - 1).toLocaleString('en-US')} above · #{(total - position).toLocaleString('en-US')} below
+    p= 'Senior to ' + percent + '% of other current members.'
     .comparison
       i(style={width:percent+'%'})
 
@@ -116,10 +124,10 @@ mixin combatHistory(pilot)
       small Last 90 days#{historyMark}
     if combat && combat.days.length
       .chart-key
-        span= combat.kills.toLocaleString('en-US') + ' kills'
-        span= combat.losses.toLocaleString('en-US') + ' losses'
+        span= count(combat.kills, 'kill')
+        span= count(combat.losses, 'loss', 'losses')
         if combat.pilots != null
-          small= combat.pilots.toLocaleString('en-US') + ' pilots'
+          small= count(combat.pilots, 'pilot')
       +pairedBars(combat.days, 'kills', 'losses', combat.peak, combat.start, combat.end)
       .charts
         each key in ['destroyed', 'lost']

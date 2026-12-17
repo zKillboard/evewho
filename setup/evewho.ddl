@@ -35,6 +35,7 @@ CREATE TABLE ew_profile_members (
   member_id int NOT NULL,
   joined datetime NOT NULL,
   seniority tinyint unsigned DEFAULT NULL,
+  seniority_rank int unsigned DEFAULT NULL,
   PRIMARY KEY (entity_type, entity_id, revision, member_id)
 ) ENGINE=InnoDB;
 

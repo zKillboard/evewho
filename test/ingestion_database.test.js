@@ -123,8 +123,10 @@ test('pilot seniority uses continuous tenure, then birthday, then alphabetical n
 
     async function check(senior, junior) {
         await rebuild(mysql, 'corporation', 3000000);
-        assert.equal((await profile.get(request(senior))).package.stats.seniority, 100);
-        assert.equal((await profile.get(request(junior))).package.stats.seniority, 0);
+        assert.deepEqual((await profile.get(request(senior))).package.stats.seniority,
+            {percent: 100, position: 1, total: 2});
+        assert.deepEqual((await profile.get(request(junior))).package.stats.seniority,
+            {percent: 0, position: 2, total: 2});
         const {roster} = await organization(mysql, 'corporation', {corporation_id: 3000000});
         assert.deepEqual(roster.longest.map(row => row.id), [senior, junior]);
     }
@@ -225,12 +227,13 @@ test('10k pilots share one published ranking, even after a failed refresh', {ski
         assert.doesNotMatch(sql, /ew_history|ew_corporation_alliance_history|\bover\s*\(/i);
         return mysql.query(sql, args);
     }};
-    assert.equal(await pilotSeniority(web, id, 1), 100);
+    assert.deepEqual(await pilotSeniority(web, id, 1), {percent: 100, position: 1, total: 10000});
+    assert.deepEqual(await pilotSeniority(web, id, 501), {percent: 95, position: 501, total: 10000});
     const {roster} = await organization(web, 'corporation', {corporation_id: id});
     assert.equal(roster.total, 10000);
     const page = await current.get({app: {app: {mysql: web}}, params: {id, page: 1}});
     assert.equal(page.package.characters.length, 250);
-    assert.equal(await pilotSeniority(web, id, 10000), 0);
+    assert.deepEqual(await pilotSeniority(web, id, 10000), {percent: 0, position: 10000, total: 10000});
     await mysql.query('update ew_profile_stats set revision = revision + 1, due_at = now()');
     let batches = 0;
     const log = t.mock.method(console, 'error', () => {});
@@ -240,7 +243,7 @@ test('10k pilots share one published ranking, even after a failed refresh', {ski
     }}});
     assert.equal(log.mock.callCount(), 1);
     assert.equal(batches, 2);
-    assert.equal(await pilotSeniority(web, id, 10000), 0);
+    assert.deepEqual(await pilotSeniority(web, id, 10000), {percent: 0, position: 10000, total: 10000});
     assert.equal(await mysql.queryField('published', 'select published from ew_profile_stats'), 1);
 });
 

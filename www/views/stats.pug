@@ -84,7 +84,7 @@ block content
     header.stat-line.flex-wrap.mb-4
       h1.mb-0 Site stats
       if generated_at
-        small Updated #{new Date(generated_at).toUTCString()} · Every #{refresh_interval_hours} hours
+        small Updated #{new Date(generated_at).toUTCString()} · Every #{count(refresh_interval_hours, 'hour')}
     if !generated_at
       p Totals will appear after the first stats refresh.
     else

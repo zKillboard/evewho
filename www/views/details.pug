@@ -1,6 +1,10 @@
 include history.pug
 include pilot_stats.pug
 
+mixin externalIcon()
+  svg(width=12 height=12 viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+    path(d='M9 2h5v5M14 2L7 9M6 3H2v11h11v-4')
+
 mixin fact(label, value, href)
   if value != null
     .fact
@@ -40,11 +44,8 @@ mixin profile(type)
   - const fmt = n => Number(n).toLocaleString('en-US')
   main.directory
     aside
-      header.identity.d-flex.align-items-center
-        .text-center.flex-shrink-0
-          img.avatar.d-block(src='https://images.evetech.net/' + type + 's/' + id + (pilot ? '/portrait' : '/logo') + '?size=256' alt=title)
-          if !pilot && d.ticker
-            small.d-block.mt-1= '[' + d.ticker + ']'
+      header.identity
+        img.avatar(src='https://images.evetech.net/' + type + 's/' + id + (pilot ? '/portrait' : '/logo') + '?size=256' alt=title)
         .identity-copy
           h1= title
           .affiliations
@@ -56,16 +57,18 @@ mixin profile(type)
               a(href='/alliance/' + d.alliance_id)
                 img(src='https://images.evetech.net/alliances/' + d.alliance_id + '/logo?size=64' alt='')
                 = d.alli_name
-          .destinations.d-flex.flex-wrap.mt-2
-            a(href='https://zkillboard.com/' + type + '/' + id + '/' target='_blank' rel='noopener')
-              img(src='/img/zkillboard.png' width=24 height=16 alt='')
-              | zKillboard
-              svg(width=12 height=12 viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
-                path(d='M9 2h5v5M14 2L7 9M6 3H2v11h11v-4')
-            if !pilot
-              a(href='https://evemaps.dotlan.net/' + (alliance ? 'alliance/' : 'corp/') + encodeURIComponent(title) target='_blank' rel='noopener')
-                img(src='/img/dotlan.png' width=16 height=16 alt='')
-                | DOTLAN
+        if !pilot && d.ticker
+          small.text-center= '[' + d.ticker + ']'
+        .destinations.d-flex.flex-wrap
+          a(href='https://zkillboard.com/' + type + '/' + id + '/' target='_blank' rel='noopener')
+            img(src='/img/zkillboard.png' width=24 height=16 alt='')
+            | zKill
+            +externalIcon()
+          if !pilot
+            a(href='https://evemaps.dotlan.net/' + (alliance ? 'alliance/' : 'corp/') + encodeURIComponent(title) target='_blank' rel='noopener')
+              img(src='/img/dotlan.png' width=16 height=16 alt='')
+              | DOTLAN
+              +externalIcon()
       if roster
         nav.org-links.d-flex.flex-wrap(aria-label='Profile sections')
           a(href='#membership') Membership
@@ -88,8 +91,8 @@ mixin profile(type)
           if roster && roster.net != null
             +fact((alliance ? 'Net corporations' : 'Net pilots') + ' · 30 days' + historyMark, (roster.net > 0 ? '+' : '') + fmt(roster.net))
             if roster.total
-              +fact('Average tenure', fmt(roster.mean) + ' days')
-              +fact('Median tenure', fmt(roster.median) + ' days')
+              +fact('Average tenure', count(roster.mean, 'day'))
+              +fact('Median tenure', count(roster.median, 'day'))
             each cohort in roster.retention
               if cohort.total
                 .fact(title=cohort.retained + ' of ' + cohort.total + ' stayed continuously')
@@ -99,7 +102,7 @@ mixin profile(type)
         if roster.total
           section.ranking
             h2= alliance ? 'Corporation tenure' : 'Pilot tenure'
-            small= fmt(roster.total) + (alliance ? ' Corporations' : ' current pilots with known join dates')
+            small= count(roster.total, alliance ? 'Corporation' : 'Character')
             each range in roster.ranges
               .tenure-band(title=fmt(range.count) + ' of ' + fmt(roster.total))
                 span= range.label
@@ -111,8 +114,8 @@ mixin profile(type)
         if security && security.length
           +securityHistory(false)
       if pilot
-        +ranking('corporation', career.longest)
-        +ranking('alliance', career.longestAlliances)
+        +combatHistory(true)
+        +securityHistory(true)
     .records
       if pilot || roster
         +historyNotice()
@@ -143,8 +146,12 @@ mixin profile(type)
               p.empty No activity snapshot yet.
       else if !pilot
         p.empty Rosters and activity are unavailable for NPC corporations.
-      if pilot || roster
-        +combatHistory(pilot)
+      if pilot
+        .charts.mb-4
+          +ranking('corporation', career.longest)
+          +ranking('alliance', career.longestAlliances)
+      else if roster
+        +combatHistory(false)
       - const hasHistory = type === 'corporation' && alliance_history && alliance_history.length
       - const hasRankings = alliance && roster && (roster.longest.length || roster.largest.length)
       if pilot || activity || hasHistory
@@ -174,7 +181,5 @@ mixin profile(type)
                 +history('Corporations', 'corporation', [], id, 'alliance')
               else
                 +history('Characters', 'character', [], id, 'corporation')
-      if pilot
-        if stats && stats.seniority != null
-          +seniority(stats.seniority)
-        +securityHistory(true)
+      if pilot && stats && stats.seniority != null
+        +seniority(stats.seniority)

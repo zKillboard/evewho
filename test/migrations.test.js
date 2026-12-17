@@ -35,7 +35,7 @@ test('cron upgrades a disposable MySQL database before starting jobs', {skip: !s
     const schema = await fs.readFile(path.resolve(__dirname, '../setup/evewho.ddl'), 'utf8');
     await db.query(schema);
     assert.deepEqual((await migrate()).stdout.split('\n').filter(line => line.startsWith('Applying ')),
-        ['Applying profile_snapshots.sql step 3']);
+        ['Applying profile_snapshots.sql step 3', 'Applying seniority_rank.sql step 2']);
 
     // Recreate the pre-upgrade layout, leaving birthday in place and a
     // conflicting history table to simulate an interrupted manual upgrade.
@@ -63,7 +63,8 @@ test('cron upgrades a disposable MySQL database before starting jobs', {skip: !s
     const [counts] = await db.query('SELECT member_count FROM ew_member_counts WHERE entity_id = 3000000 ORDER BY snapshot_date');
     assert.deepEqual(counts.map(row => row.member_count), [11, 12]);
     const [history] = await db.query('SELECT filename FROM ew_migrations');
-    assert.equal(history.length, 7);
+    assert.equal(history.length, 8);
+    await db.query('SELECT seniority_rank FROM ew_profile_members LIMIT 0');
     await db.query('SELECT recycled_at FROM ew_characters LIMIT 0');
     await db.query('UPDATE ew_corporations SET avg_sec_status = -10.0');
     const [queue] = await db.query('SELECT entity_id FROM ew_profile_stats WHERE due_at IS NOT NULL');

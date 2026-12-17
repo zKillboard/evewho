@@ -115,10 +115,11 @@ async function refresh(mysql, job) {
 		const values = current.slice(offset, offset + 500).map((member, index) => [
 			type, id, revision, member.id, member.started,
 			type === 'corporation' && current.length > 1
-				? Math.round(100 * (current.length - 1 - offset - index) / (current.length - 1)) : null
+				? Math.round(100 * (current.length - 1 - offset - index) / (current.length - 1)) : null,
+			type === 'corporation' ? offset + index + 1 : null
 		]);
-		await mysql.query(`insert into ew_profile_members (entity_type, entity_id, revision, member_id, joined, seniority)
-			values ${values.map(() => '(?, ?, ?, ?, from_unixtime(?), ?)').join(',')}`, values.flat());
+		await mysql.query(`insert into ew_profile_members (entity_type, entity_id, revision, member_id, joined, seniority, seniority_rank)
+			values ${values.map(() => '(?, ?, ?, ?, from_unixtime(?), ?, ?)').join(',')}`, values.flat());
 	}
 	await mysql.query(`update ew_profile_stats set summary = ?, published = ?, generated_at = coalesce(from_unixtime(?), now()),
 		due_at = if(revision = ?, null, now() + interval 1 day) where entity_type = ? and entity_id = ?`,
