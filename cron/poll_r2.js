@@ -19,7 +19,7 @@ async function f(app) {
 		// Only start the backtrack once, even if live polling resyncs.
 		if (previous === undefined) {
 			previous = sequence - 1;
-			oldest = Math.max(1, sequence - 25000);
+			oldest = Math.max(1, sequence - 1000);
 		}
 		await app.sleep(1000);
 	}
