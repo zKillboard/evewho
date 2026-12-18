@@ -71,9 +71,14 @@
 .profile #charsbar .active a {color:#eee;border-bottom:2px solid var(--gold)}
 .profile .roster table {font-size:14px}
 .profile .roster td,.profile .roster th {padding:5px 8px;vertical-align:middle}
+.profile .roster tbody[list_id] tr {height:53px}
 .profile .roster :is(th,td):last-child,.profile .duration {text-align:right;white-space:nowrap}
+.profile th.duration {width:calc(7ch + 18px)}
+.profile .roster-date {width:calc(15ch + 18px)}
+.profile .duration button {font:inherit;color:inherit}
 .profile .roster td:last-child {font-size:13px;color:#bbb}
 .profile .roster td.image {width:48px}
+.profile .roster td.name {overflow-wrap:anywhere}
 .profile .roster img {width:36px;height:36px}
 .profile .sub-alliance {gap:6px;font-size:12px}
 .profile .sub-alliance a {color:#aaa}
@@ -90,10 +95,10 @@
 }
 @media(max-width:767px) {
   .profile .charts {grid-template-columns:100%}
-  .profile .duration {display:none}
   .profile .roster td,.profile .roster th {padding:5px;font-size:13px;overflow-wrap:anywhere}
   .profile .roster td:last-child {font-size:11px}
   .profile .roster th:last-child {white-space:normal}
+  .profile .roster-date {width:15ch}
   .profile .point:after {max-width:150px;white-space:normal!important}
   .profile .tenure {font-size:13px}
 }
@@ -140,7 +145,6 @@
 }
 .profile .reports + :is(.roster-row,.roster-pair) {margin-top:24px}
 .profile .roster-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:24px}
-.profile .corp-rankings .ranking:first-child {margin-top:0}
 .profile .alliance-history h2 {margin-bottom:8px}
 .profile .roster-pair :is(.past,td) {overflow-wrap:anywhere}
 @media(max-width:767px) {

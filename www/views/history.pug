@@ -1,5 +1,10 @@
 include image.pug
 
+mixin durationCell(duration)
+  td.duration
+    if duration
+      button.border-0.bg-transparent.p-0(type='button' data-original-title=duration.detail)= duration.days ? duration.days.toLocaleString('en-US') : '<1'
+
 mixin history(label, type, contents, list_id, list_scope)
   .panel-top.mb-2.flex-wrap
     h2= label
@@ -11,11 +16,10 @@ mixin history(label, type, contents, list_id, list_scope)
   table.table.table-sm.table-striped.table-bordered.table-hover
     thead
       tr
-        th(colspan=2) Name
-        unless list_id
-          th.duration Time in corporation
-        th#date-title= list_id ? 'Joined' : 'Employment dates'
-    tbody#char-tbody(list_id=list_id list_scope=list_scope)
+        th(colspan=list_id ? 1 : 2) Name
+        th.duration Days
+        th#date-title(class=list_id ? 'roster-date' : '')= list_id ? 'Joined' : 'Employment dates'
+    tbody#char-tbody(list_id=list_id list_scope=list_scope data-started=list_id ? server_started : undefined)
       each val in contents
         tr
           td.image
@@ -28,7 +32,7 @@ mixin history(label, type, contents, list_id, list_scope)
                 a(href='/alliance/' + alliance.id)= alliance.name
                 if alliance.closed
                   span.text-muted (closed)
-          td.duration= val.days == null ? "" : Number(val.days).toLocaleString("en-US") + (val.days == 1 ? " day" : " days")
+          +durationCell(val.duration)
           td
             if val.start_date
               span(class=val.end_date ? '' : 'gain')= val.end_date || 'Present'

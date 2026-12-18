@@ -12,6 +12,22 @@ test('birthday uses calendar months and clamps leap-day anniversaries', () => {
 	assert.equal(statistics([], {}, day(1)).age, undefined);
 });
 
+test('employment durations count whole days and show calendar details', () => {
+	const start = Date.UTC(2024, 0, 31, 23, 45) / 1000;
+	const rows = employment([
+		{record_id: 5, start, end: Date.UTC(2025, 2, 2, 1, 5) / 1000},
+		{record_id: 4, start, end: Date.UTC(2024, 2, 2, 1, 5) / 1000},
+		{record_id: 3, start, end: start + 86400 + 1200},
+		{record_id: 2, start, end: start + 4800},
+		{record_id: 1, start, end: start + 1200},
+		{record_id: 0, start, end: start + 30}
+	]);
+	assert.deepEqual(rows.map(row => row.duration.days), [395, 30, 1, 0, 0, 0]);
+	assert.deepEqual(rows.map(row => row.duration.detail), [
+		'1y 1mo 1d 1h 20m', '1mo 1d 1h 20m', '1d 20m', '1h 20m', '20m', 'Less than a minute'
+	]);
+});
+
 test('alliance tenure spans transfers, while rejoining a corporation starts a new stay', () => {
 	const rows = employment([
 		{record_id: 4, id: 2, start: day(10), end: day(13), alliance_id: 7, joined: day(10), departed: day(13)},

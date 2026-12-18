@@ -4,19 +4,34 @@ const days = ({start, end}) => Math.floor(end / DAY) - Math.floor(start / DAY);
 
 function age(birthday, today) {
 	if (!birthday) return;
-	const birth = new Date(birthday.replace(/\//g, '-') + 'T00:00:00Z');
-	const now = new Date(today * 1000);
-	if (!Number.isFinite(+birth) || birth > now) return;
-	let months = (now.getUTCFullYear() - birth.getUTCFullYear()) * 12 + now.getUTCMonth() - birth.getUTCMonth();
+	return duration(Date.parse(birthday.replace(/\//g, '-') + 'T00:00:00Z') / 1000, today, false);
+}
+
+function duration(start, end, includeTime = true) {
+	if (start == null || end == null) return;
+	const from = new Date(start * 1000);
+	const now = new Date(end * 1000);
+	if (!Number.isFinite(+from) || from > now) return;
+	let months = (now.getUTCFullYear() - from.getUTCFullYear()) * 12 + now.getUTCMonth() - from.getUTCMonth();
 	// Clamp month anniversaries (including leap birthdays) to the last valid day.
 	function anniversary(offset) {
-		const end = new Date(Date.UTC(birth.getUTCFullYear(), birth.getUTCMonth() + offset + 1, 0));
-		end.setUTCDate(Math.min(birth.getUTCDate(), end.getUTCDate()));
-		return end;
+		const date = new Date(from);
+		date.setUTCMonth(from.getUTCMonth() + offset + 1, 0);
+		date.setUTCDate(Math.min(from.getUTCDate(), date.getUTCDate()));
+		return date;
 	}
 	if (anniversary(months) > now) months--;
-	const remaining = Math.floor((now - anniversary(months)) / (DAY * 1000));
-	return Math.floor(months / 12) + 'y ' + months % 12 + 'm ' + remaining + 'd';
+	const remaining = (now - anniversary(months)) / 1000;
+	const years = Math.floor(months / 12);
+	const days = Math.floor(remaining / DAY);
+	if (!includeTime) return years + 'y ' + months % 12 + 'm ' + days + 'd';
+	const hours = Math.floor(remaining % DAY / 3600);
+	const minutes = Math.floor(remaining % 3600 / 60);
+	return {
+		days: Math.floor((end - start) / DAY),
+		detail: [years && years + 'y', months % 12 && months % 12 + 'mo', days && days + 'd',
+			hours && hours + 'h', minutes && minutes + 'm'].filter(Boolean).join(' ') || 'Less than a minute'
+	};
 }
 
 // Keep separate alliance intervals even when the same alliance recurs during a job.
@@ -27,7 +42,8 @@ function employment(rows, recycled = false) {
 			if (recycled && !job.end_date) {
 				job.end_date = job.end == null ? 'Unknown' : formatDate(job.end) + ' (est.)';
 			}
-			jobs.set(record_id, {...job, days: job.start == null || job.end == null ? null : days(job), alliances: [], periods: []});
+			jobs.set(record_id, {...job, duration: duration(job.start, job.end),
+				days: job.start == null || job.end == null ? null : days(job), alliances: [], periods: []});
 		}
 		const row = jobs.get(record_id);
 		if (!alliance_id || joined == null || departed == null || departed <= joined) continue;
@@ -129,4 +145,4 @@ function statistics(history, details, now) {
 	return result;
 }
 
-module.exports = {age, employment, statistics};
+module.exports = {age, duration, employment, statistics};

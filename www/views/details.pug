@@ -150,9 +150,9 @@ mixin profile(type)
       - const hasHistory = type === 'corporation' && alliance_history && alliance_history.length
       - const hasRankings = alliance && roster && (roster.longest.length || roster.largest.length)
       if pilot || activity || hasHistory
-        div(class=(hasHistory || hasRankings) && activity ? 'roster-pair' : 'roster-row')
+        div(class=hasHistory && activity ? 'roster-pair' : 'roster-row')
           if hasRankings
-            .corp-rankings
+            .charts.mb-4
               if roster.longest.length
                 +ranking('corporation', roster.longest, 'Longest-serving corporations')
               if roster.largest.length

@@ -1,3 +1,4 @@
+const {duration} = require('../../util/career');
 module.exports = {
 	paths: '/list/corp/char/departed/:id/:page',
 	get: getData
@@ -13,6 +14,7 @@ async function getData(req, res) {
 	// Keep recorded departures in index order and merge only enough rows for this page.
 	const limit = offset + 250;
 	const query = `select d.character_id id, c.name, c.corporation_id, d.estimated,
+		unix_timestamp(h.start_date) started, unix_timestamp(d.ended) ended,
 		date_format(h.start_date, '%Y/%m/%d %H:%i') start_date,
 		date_format(d.ended, '%Y/%m/%d %H:%i') end_date
 		from (
@@ -30,6 +32,7 @@ async function getData(req, res) {
 		left join ew_characters c on c.character_id = d.character_id
 		order by d.ended desc, d.character_id desc, d.record_id desc limit 250 offset ?`;
 	const result = await app.mysql.query(query, [req.params.id, limit, req.params.id, limit, offset]);
+	for (const row of result) row.duration = duration(row.started, row.ended);
 
 	return {
 		package: { characters: result, entity_type: 'character' },

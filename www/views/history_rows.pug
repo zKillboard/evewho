@@ -1,4 +1,4 @@
-include image.pug
+include history.pug
 
 - const rowType = entity_type || 'character';
 each val in characters
@@ -13,11 +13,12 @@ each val in characters
             suffix = ' (closed)';
         }
     tr
-        td.image
-            +image(rowType, val.id, 64, val.name)
         td.name
-            a(href='/' + rowType + '/' + val.id)= val.name + suffix
-        td
+          .d-flex.align-items-center
+            +image(rowType, val.id, 64, val.name)
+            a.ml-2(href='/' + rowType + '/' + val.id)= (val.name || val.id) + suffix
+        +durationCell(val.duration)
+        td.align-bottom
           if val.end_date
             span.loss= val.end_date + (val.estimated ? ' (est.)' : '')
             br

@@ -107,6 +107,24 @@ test('profiles awaiting their first snapshot show live rosters without inventing
 	}
 });
 
+test('roster tabs keep the image and name together before tenure and dates', async () => {
+	const render = pug.compileFile('www/views/history_rows.pug');
+	for (const list of ['alli_corp', 'corp_char']) {
+		for (const tab of ['current', 'joined', 'departed']) {
+			const controller = require('../www/controllers/' + list + '_' + tab);
+			const mysql = {query: async () => [{
+				id: 42, name: 'Member', started: 0, ended: 93600,
+				start_date: '1970/01/01 00:00', end_date: tab === 'current' ? null : '1970/01/02 02:00'
+			}]};
+			const result = await controller.get({app: {app: {mysql}}, params: {id: 3000000, page: 1}});
+			const html = render(result.package);
+			assert.equal(html.match(/<td/g).length, 3);
+			assert.match(html, /<img .*Member<\/a><\/div><\/td><td class="duration"><button .*data-original-title="1d 2h">1<\/button><\/td><td class="align-bottom">/);
+			assert.equal(html.includes('1970/01/02 02:00'), tab !== 'current');
+		}
+	}
+});
+
 test('Open Graph previews use the profile identity and available stats', () => {
 	const render = pug.compileFile('www/views/layout.pug');
 	const pilot = render({

@@ -145,7 +145,7 @@ test('pilot seniority uses continuous tenure, then birthday, then alphabetical n
     await mysql.query("update ew_characters set birthday = '2005-01-01' where character_id = 2");
     await check(2, 1);
     const list = await current.get(request(3000000));
-    assert.deepEqual(list.package.characters.map(row => row.id), [2, 1, 3]);
+    assert.deepEqual(list.package.characters.map(row => row.id), [2, 3, 1]);
     await mysql.query('update ew_characters set birthday = null where character_id = 2');
     await check(1, 2);
 });

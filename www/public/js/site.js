@@ -87,7 +87,11 @@ $(document).ready(function() {
 
     $('[data-toggle="tooltip"]').tooltip({trigger: 'click', title: 'data', placement: 'top'});
 
+    $('#char-tbody').tooltip({selector: '.duration button', trigger: 'hover focus'})
+        .on('click', '.duration button', function() { this.focus(); });
+
     if ($('#char-tbody[list_id]').length) {
+        rosterTab = $("#charsbar .active");
         $("#loadMore").on('click', loadNextPage);
         $("#charsbar a").on('click', changeWhich);
         loadNextPage();
@@ -103,12 +107,7 @@ $(document).ready(function() {
 
 function changeWhich(event) {
     event.stopPropagation();
-    $("#char-tbody").html("");
-
-    $("#charsbar .active").removeClass('active');
-    $(event.target).parent().addClass('active');
-
-    $('#date-title').text($(event.target).parent().attr('which') === 'current' ? 'Joined' : 'Departed / Joined');
+    rosterTab = $(event.currentTarget).parent();
     page = 1;
 
     loadNextPage();
@@ -116,17 +115,27 @@ function changeWhich(event) {
 }
 
 var page = 1;
+var rosterTab;
 var rosterRequest;
 function loadNextPage() {
-    $("#loadMore").text('Loading…').prop('disabled', true).show();
-    const which = $("#charsbar .active").attr('which');
+    $("#loadMore").text('Loading…').prop('disabled', true);
+    const which = rosterTab.attr('which');
     const tbody = $('#char-tbody');
     const path = tbody.attr('list_scope') === 'alliance' ? 'alli/corp' : 'corp/char';
     const url = '/list/' + path + '/' + which + '/' + tbody.attr('list_id') + '/' + page;
     if (rosterRequest) rosterRequest.abort();
-    rosterRequest = $.get(url, function(data) { addHistoryData(tbody, data); })
+    const started = tbody.attr('data-started');
+    rosterRequest = $.get(url, started ? {v: started} : {}, function(data) {
+        if (page === 1) {
+            $("#charsbar .active").removeClass('active');
+            rosterTab.addClass('active');
+            $('#date-title').text(which === 'current' ? 'Joined' : 'Departed / Joined');
+            tbody.empty();
+        }
+        addHistoryData(tbody, data);
+    })
         .fail(function(_, status) {
-            if (status !== 'abort') $('#loadMore').text('Retry').prop('disabled', false);
+            if (status !== 'abort') $('#loadMore').text('Retry').prop('disabled', false).show();
         });
 }
 
@@ -138,7 +147,7 @@ function addHistoryData(tbody, data) {
     new LazyLoad({elements_selector: ".lazy"}).update();
     if (added === 250 && page < 41) {
         page++;
-        $("#loadMore").text('Load more').prop('disabled', false).blur();
+        $("#loadMore").text('Load more').prop('disabled', false).show().blur();
     } else {
         $("#loadMore").hide();
     }
