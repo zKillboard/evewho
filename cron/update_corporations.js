@@ -55,6 +55,9 @@ async function checkCorporation(app, previous) {
                     await queueProfiles(connection, 'alliance', [previous.alliance_id, alliance]);
                 }
                 if (sizeChanged) await queueProfiles(connection, 'corporation', [corp_id]);
+                if (count === 0) {
+                    await connection.query('update ew_characters set lastAffUpdated = "1970-01-01 00:00:01" where corporation_id = ?', [corp_id]);
+                }
             });
             await entity.add(app, 'alli', body.alliance_id);
             await entity.add(app, 'char', body.creator_id);
