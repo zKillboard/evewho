@@ -18,10 +18,7 @@ mixin leaders(type, label, groups, metric = 'diff', link)
             th Name
             if hasCounts
               th= metric === 'corp_count' ? 'Corporations' : 'Members'
-            if metric === 'corp_count'
-              th 7d pilot change
-            else
-              th= metric === 'avg_sec_status' ? 'Avg. security' : '7d change'
+            th= metric === 'avg_sec_status' ? 'Avg. Security' : 'Delta'
         tbody
           each group in groups
             tr

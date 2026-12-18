@@ -53,7 +53,7 @@ block content
   - const fmt = (n, digits = 0) => Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits})
   main.site-stats
     header.stat-line.flex-wrap.mb-4
-      h1.mb-0 Site stats
+      h1.mb-0 Site Stats
       if generated_at
         small Updated #{new Date(generated_at).toUTCString()} · Every #{count(refresh_interval_hours, 'hour')}
     if !generated_at
@@ -62,8 +62,8 @@ block content
       .stats-grid
         section
           +total('Characters', character_count, trends.character)
-          +comparison('Corporation type', 'Player', 'NPC', characters_in_non_npc_corporations_count, characters_in_npc_corporations_count)
-          +comparison('Alliance membership', 'Allied', 'Unaffiliated', characters_in_alliances_count, unaffiliated_character_count)
+          +comparison('Corporation Type', 'Player', 'NPC', characters_in_non_npc_corporations_count, characters_in_npc_corporations_count)
+          +comparison('Alliance Membership', 'Allied', 'Unaffiliated', characters_in_alliances_count, unaffiliated_character_count)
           +metric('Faction warfare', faction_character_count)
           +metric('In faction corporations', characters_in_faction_corporations_count)
           +metric('In faction alliances', characters_in_faction_alliances_count)
@@ -71,12 +71,12 @@ block content
           - const subtitle = '(recruited in last 90 days)'
           if recruiting_corporation_count != null
             +total('Corporations', recruiting_corporation_count, trends.corporation, subtitle)
-            +comparison('Player corporations', 'Active', 'Inactive', recruiting_corporation_count, player_corporation_count - recruiting_corporation_count)
+            +comparison('Player Corporations', 'Active', 'Inactive', recruiting_corporation_count, player_corporation_count - recruiting_corporation_count)
           else
             h2 Corporations
               small.ml-1= subtitle
             small Available after the next stats refresh.
-          +comparison('Alliance membership', 'Allied', 'Independent', allied_corporation_count, independent_corporation_count)
+          +comparison('Alliance Membership', 'Allied', 'Independent', allied_corporation_count, independent_corporation_count)
           +metric('Player corporations', player_corporation_count)
           +metric('NPC corporations', npc_corporation_count)
           +metric('Player corps with members', non_empty_corporation_count)
@@ -85,8 +85,8 @@ block content
           +metric('Average player corp size', avg_player_corporation_members, 1)
         section
           +total('Alliances', populated_alliance_count, trends.alliance, 'Populated')
-          +comparison('Member corporations', 'Populated', 'Closed', populated_alliance_count, empty_alliance_count)
-          +comparison('Faction warfare', 'Enlisted', 'Other', faction_alliance_count, alliance_count - faction_alliance_count)
+          +comparison('Member Corporations', 'Populated', 'Closed', populated_alliance_count, empty_alliance_count)
+          +comparison('Faction Warfare', 'Enlisted', 'Other', faction_alliance_count, alliance_count - faction_alliance_count)
           +metric('Characters in alliances', characters_in_alliances_count)
           +metric('Average populated alliance size', avg_alliance_members, 1)
           +metric('Average activity score', alliance_activity_score, 2)
@@ -96,10 +96,10 @@ block content
         |  Active player corporations gained at least one new member in the last 90 days#{historyMark}. Populated alliances have at least one member corporation.
       +historyNotice()
       .stats-grid.ranks
-        +leaders('corporation', 'Largest player corporations', corporations, 'weeklyChange', '/corp/')
-        +leaders('alliance', 'Largest alliances', alliances, 'weeklyChange', '/alli/')
+        +leaders('corporation', 'Largest Player Corporations', corporations, 'weeklyChange', '/corp/')
+        +leaders('alliance', 'Largest Alliances', alliances, 'weeklyChange', '/alli/')
       section.imports.mt-3
-        h2.mb-0 Character history
+        h2.mb-0 Character History
         .stats-grid
           +metric('Imported', history_complete_count)
           +metric('Pending import', history_pending_count)

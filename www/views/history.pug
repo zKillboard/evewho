@@ -16,31 +16,32 @@ mixin history(label, type, contents, list_id, list_scope)
   table.table.table-sm.table-striped.table-bordered.table-hover
     thead
       tr
-        th(colspan=list_id ? 1 : 2) Name
+        th Name
         th.duration Days
-        th#date-title(class=list_id ? 'roster-date' : '')= list_id ? 'Joined' : 'Employment dates'
+        th#date-title(class=list_id ? 'roster-date' : '')= list_id ? 'Joined' : 'Departed / Joined'
     tbody#char-tbody(list_id=list_id list_scope=list_scope data-started=list_id ? server_started : undefined)
       each val in contents
         tr
-          td.image
-            +image(type, val.id, 64, val.name)
-          td
-            a(href='/' + type + '/' + val.id)= val.name || val.id
-            each alliance in val.alliances || []
-              .sub-alliance.d-flex.align-items-center
-                +image('alliance', alliance.id, 24, alliance.name)
-                a(href='/alliance/' + alliance.id)= alliance.name
-                if alliance.closed
-                  span.text-muted (closed)
+          td.name
+            .d-flex.align-items-center
+              +image(type, val.id, 64, val.name)
+              .ml-2
+                a(href='/' + type + '/' + val.id)= val.name || val.id
+                each alliance in val.alliances || []
+                  .sub-alliance.d-flex.align-items-center
+                    +image('alliance', alliance.id, 24, alliance.name)
+                    a(href='/alliance/' + alliance.id)= alliance.name
+                    if alliance.closed
+                      span.text-muted (closed)
           +durationCell(val.duration)
           td
             if val.start_date
-              span(class=val.end_date ? '' : 'gain')= val.end_date || 'Present'
+              span(class=val.end_date ? 'loss' : 'gain')= val.end_date || 'Present'
               br
               = val.start_date
       else
         unless list_id
           tr
-            td(colspan=4) No employment history.
+            td(colspan=3) No employment history.
   if list_id
     button#loadMore.btn.btn-sm.btn-outline-secondary(type='button') Load more

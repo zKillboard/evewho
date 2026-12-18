@@ -17,7 +17,7 @@ mixin fact(label, value, href)
 
 mixin ranking(type, entries, heading, metric = 'days')
   section.ranking
-    h2= heading || 'Longest ' + type + ' memberships'
+    h2= heading
     if entries.length
       .tenures
         each entry in entries
@@ -96,7 +96,7 @@ mixin profile(type)
       if roster
         if roster.total
           section.ranking
-            h2= alliance ? 'Corporation tenure' : 'Pilot tenure'
+            h2= alliance ? 'Corporation Tenure' : 'Pilot Tenure'
             small= count(roster.total, alliance ? 'Corporation' : 'Character')
             each range in roster.ranges
               .tenure-band(title=fmt(range.count) + ' of ' + fmt(roster.total))
@@ -105,7 +105,7 @@ mixin profile(type)
                   b(style={width:(100 * range.count / roster.total) + '%'})
                 strong= fmt(range.count)
           unless alliance
-            +ranking('character', roster.longest, 'Longest-serving pilots')
+            +ranking('character', roster.longest, 'Longest-Serving Pilots')
         if security && security.length
           +securityHistory(false)
       if pilot
@@ -133,7 +133,7 @@ mixin profile(type)
             .trend(data-series=activity.members)
           section
             .panel-top
-              h2= alliance ? 'Corporation activity' : 'Pilot activity'
+              h2= alliance ? 'Corporation Activity' : 'Pilot Activity'
               small Last 30 days#{historyMark}
             if activity.days
               .movement(data-days=activity.days)
@@ -143,8 +143,8 @@ mixin profile(type)
         p.empty Rosters and activity are unavailable for NPC corporations.
       if pilot
         .charts.mb-4
-          +ranking('corporation', career.longest)
-          +ranking('alliance', career.longestAlliances)
+          +ranking('corporation', career.longest, 'Longest Corporation Memberships')
+          +ranking('alliance', career.longestAlliances, 'Longest Alliance Memberships')
       else if roster
         +combatHistory(false)
       - const hasHistory = type === 'corporation' && alliance_history && alliance_history.length
@@ -154,12 +154,12 @@ mixin profile(type)
           if hasRankings
             .charts.mb-4
               if roster.longest.length
-                +ranking('corporation', roster.longest, 'Longest-serving corporations')
+                +ranking('corporation', roster.longest, 'Longest-Serving Corporations')
               if roster.largest.length
-                +ranking('corporation', roster.largest, 'Largest corporations', 'size')
+                +ranking('corporation', roster.largest, 'Largest Corporations', 'size')
           if hasHistory
             section.alliance-history
-              h2 Alliance history
+              h2 Alliance History
               each row in alliance_history
                 .past
                   a(href='/alliance/' + row.alliance_id)= row.alliance_name || 'Alliance ' + row.alliance_id
@@ -171,7 +171,7 @@ mixin profile(type)
           if pilot || activity
             section.roster#roster
               if pilot
-                +history('Employment history', 'corporation', history)
+                +history('Employment History', 'corporation', history)
               else if alliance
                 +history('Corporations', 'corporation', [], id, 'alliance')
               else

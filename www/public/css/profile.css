@@ -77,7 +77,6 @@
 .profile .roster-date {width:calc(15ch + 18px)}
 .profile .duration button {font:inherit;color:inherit}
 .profile .roster td:last-child {font-size:13px;color:#bbb}
-.profile .roster td.image {width:48px}
 .profile .roster td.name {overflow-wrap:anywhere}
 .profile .roster img {width:36px;height:36px}
 .profile .sub-alliance {gap:6px;font-size:12px}

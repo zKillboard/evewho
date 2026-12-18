@@ -77,9 +77,9 @@ test('directory rankings show member changes, corporation counts and security se
         if (page !== 'home') assert.match(html, /<td>-2\.5<\/td>/);
         if (page === 'allis') {
             const most = html.split('>Most Corporations</h2>')[1].split('</section>')[0];
-            assert.match(most, /<th>Corporations<\/th><th>7d pilot change<\/th>/);
+            assert.match(most, /<th>Corporations<\/th><th>Delta<\/th>/);
             assert.match(most, /class="delta up">\+3/);
-            assert.match(html, /<th>Name<\/th><th>7d change<\/th>/);
+            assert.match(html, /<th>Name<\/th><th>Delta<\/th>/);
         }
     }
 });

@@ -31,7 +31,7 @@ mixin track(label, type, periods)
 mixin timeline(s)
   section.career-timeline
     .panel-top
-      h2 Career timeline
+      h2 Career Timeline
       small= s.first + ' – ' + s.last
     +track('Corporation', 'corporation', s.jobs)
     +track('Alliance', 'alliance', s.alliances)
@@ -52,7 +52,7 @@ mixin pairedBars(rows, left, right, peak, start, end)
 mixin careerCharts(s)
   section.pilot-block.charts
     div
-      h2 Changes by year
+      h2 Changes by Year
       .chart-key
         span Corporations
         span Alliances
@@ -64,7 +64,7 @@ mixin careerCharts(s)
             small(style={bottom:100 * tick / top + '%'})= tick
         +pairedBars(s.years, 'corps', 'alliances', top)
     div
-      h2 Membership distribution
+      h2 Membership Distribution
       if s.player != null
         .distribution
           i(style={width:s.npc+'%'})
@@ -79,7 +79,7 @@ mixin careerCharts(s)
 
 mixin seniority({percent, position, total})
   section.pilot-block
-    h2 Corporation seniority
+    h2 Corporation Seniority
     if position != null
       p.mb-1
         strong Rank #{position.toLocaleString('en-US')} of #{total.toLocaleString('en-US')}
@@ -101,7 +101,7 @@ mixin reportList(title, entries)
 mixin securityHistory(pilot)
   section.pilot-block
     .panel-top
-      h2= pilot ? 'Security status history' : 'Average security history'
+      h2= pilot ? 'Security Status History' : 'Average Security History'
       small Last 90 days#{historyMark}
     if security && security.length
       - const low = Math.min(...security.map(r => +r.status))
@@ -120,7 +120,7 @@ mixin securityHistory(pilot)
 mixin combatHistory(pilot)
   section.pilot-block.reports#combat
     .panel-top
-      h2 zKillboard activity
+      h2 zKillboard Activity
       small Last 90 days#{historyMark}
     if combat && combat.days.length
       .chart-key
@@ -135,8 +135,8 @@ mixin combatHistory(pilot)
             span= 'ISK ' + key
             strong= combat[key] == null ? 'Unknown' : Math.round(combat[key]).toLocaleString('en-US')
       .charts.pilot-block
-        +reportList('Most flown ships', combat.ships)
-        +reportList('Most active regions', combat.regions)
+        +reportList('Most Flown Ships', combat.ships)
+        +reportList('Most Active Regions', combat.regions)
       if pilot
         small Recorded killmails only. Each kill credits the full destroyed value to each attacker. Losses include dropped items.
     else
