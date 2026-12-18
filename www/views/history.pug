@@ -6,19 +6,20 @@ mixin durationCell(duration)
       button.border-0.bg-transparent.p-0(type='button' data-original-title=duration.detail)= duration.days ? duration.days.toLocaleString('en-US') : '<1'
 
 mixin history(label, type, contents, list_id, list_scope)
+  - const defaultTab = list_id && details.memberCount === 0 ? 'Departed' : 'Current'
   .panel-top.mb-2.flex-wrap
     h2= label
     if list_id
       nav#charsbar.d-flex(aria-label=label)
         each tab in ['Current', 'Joined', 'Departed']
-          span(which=tab.toLowerCase() class=tab === 'Current' ? 'active' : '')
+          span(which=tab.toLowerCase() class=tab === defaultTab ? 'active' : '')
             a(href='#char-tbody')= tab
   table.table.table-sm.table-striped.table-bordered.table-hover
     thead
       tr
         th Name
         th.duration Days
-        th#date-title(class=list_id ? 'roster-date' : '')= list_id ? 'Joined' : 'Departed / Joined'
+        th#date-title(class=list_id ? 'roster-date' : '')= list_id && defaultTab === 'Current' ? 'Joined' : 'Departed / Joined'
     tbody#char-tbody(list_id=list_id list_scope=list_scope data-started=list_id ? server_started : undefined)
       each val in contents
         tr

@@ -101,9 +101,9 @@ test('profiles awaiting their first snapshot show live rosters without inventing
 		const details = {[type + '_id']: 3000000, memberCount: 10, corp_count: 2};
 		const data = await organization(mysql, type, details);
 		const html = pug.renderFile('www/views/' + type + '.pug', {details, ...data, alliance_history: []});
-		assert.match(html, /No activity snapshot yet/);
+		assert.match(html, /class="movement" data-days="\[\]"/);
 		assert.match(html, /list_id="3000000"/);
-		assert.doesNotMatch(html, /Net pilots|Net corporations|data-days=/);
+		assert.doesNotMatch(html, /Net pilots|Net corporations/);
 	}
 });
 

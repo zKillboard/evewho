@@ -47,6 +47,7 @@
             trend.append(tick);
         }
 
+        if (data.length === 1 && data[0] === 0) return;
         values.forEach((value, i) => {
             if (value == null) return;
             const age = span - i;
@@ -78,11 +79,11 @@
 
     function drawMovement(chart, days) {
         const max = Math.max(1, ...days.flatMap(day => [day.joined, day.departed]));
-        const sum = key => fmt(days.reduce((total, day) => total + day[key], 0));
+        const sum = (key, sign) => days.length ? sign + fmt(days.reduce((total, day) => total + day[key], 0)) : '—';
         chart.innerHTML = `
           <div class="legend">
-            <div><strong class="gain">+${sum('joined')}</strong> Joined</div>
-            <div><strong class="loss">−${sum('departed')}</strong> Departed</div>
+            <div><strong class="gain">${sum('joined', '+')}</strong> Joined</div>
+            <div><strong class="loss">${sum('departed', '−')}</strong> Departed</div>
           </div>
           <div class="bars"></div>
           <div class="ends"><small>29 days ago</small><small>Today</small></div>`;
@@ -97,7 +98,7 @@
             }
         });
         if (!days.some(day => day.joined || day.departed)) {
-            bars.textContent = 'No recorded changes';
+            bars.textContent = days.length ? 'No recorded changes' : 'No activity snapshot yet.';
         }
     }
 

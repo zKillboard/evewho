@@ -135,10 +135,7 @@ mixin profile(type)
             .panel-top
               h2= alliance ? 'Corporation Activity' : 'Pilot Activity'
               small Last 30 days#{historyMark}
-            if activity.days
-              .movement(data-days=activity.days)
-            else
-              p.empty No activity snapshot yet.
+            .movement(data-days=activity.days || [])
       else if !pilot
         p.empty Rosters and activity are unavailable for NPC corporations.
       if pilot
